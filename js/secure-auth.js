@@ -39,3 +39,6 @@ const handler=isSignup?register:login;
 bind('device-btn',()=>handler('device'));bind('nfc-btn',()=>handler('nfc'));bind('finger-btn',()=>handler('fingerprint'));bind('fingerprint-btn',()=>handler('fingerprint'));bind('signup-btn',()=>handler('device'));
 window.MSR4096SecureAuth={register,login};
 })();
+
+// Bind actual page IDs (signup addDevice/addNfc/addFingerprint, signin confirm*)
+(function(){const A=window.MSR4096SecureAuth;if(!A)return;const isSignup=location.pathname.includes('signup');function ensureUsername(){if(!document.getElementById('username')){const i=document.createElement('input');i.type='hidden';i.id='username';i.value=(document.getElementById('email')||{}).value||'';document.body.appendChild(i)}else if(document.getElementById('email')&&!document.getElementById('username').value){}}function bind(id,method){const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{e.preventDefault();ensureUsername();(isSignup?A.register:A.login)(method).catch(err=>alert('Error: '+(err.message||err)))})}bind('addDevice','device');bind('addNfc','nfc');bind('addFingerprint','fingerprint');bind('confirmDevice','device');bind('confirmNfc','nfc');bind('confirmFingerprint','fingerprint');const go=document.getElementById('go');if(go){go.disabled=false;go.textContent='Create free account with device passkey';bind('go','device')}})();
