@@ -28,8 +28,8 @@
   .step{color:#f5c542;font-weight:800}
   .hidden{display:none!important}
 </style>
-<style>body{background:linear-gradient(135deg,#1d4ed8 0%,#7c3aed 48%,#0891b2 100%)!important;background-attachment:fixed!important;color:#fff!important}h1,h2{color:#fde68a!important}p{color:#eff6ff!important}a{color:#fef08a!important}button{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#111827!important;box-shadow:0 8px 22px rgba(245,158,11,.45)}button.secondary{background:rgba(255,255,255,.92)!important;color:#1e3a8a!important}button.done{background:#22c55e!important;color:#052e16!important}button.active{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#111827!important}input{background:#fff!important;color:#111827!important;border:2px solid #7dd3fc!important}#status,#out{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important}.step{color:#fde68a!important}</style></head>
-<link rel="stylesheet" href="theme.css?v=3"></head><body>
+<style>body{background:linear-gradient(135deg,#1d4ed8 0%,#7c3aed 48%,#0891b2 100%)!important;background-attachment:fixed!important;color:#fff!important}h1,h2{color:#fde68a!important}p{color:#eff6ff!important}a{color:#fef08a!important}button{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#111827!important;box-shadow:0 8px 22px rgba(245,158,11,.45)}button.secondary{background:rgba(255,255,255,.92)!important;color:#1e3a8a!important}button.done{background:#22c55e!important;color:#052e16!important}button.active{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#111827!important}input{background:#fff!important;color:#111827!important;border:2px solid #7dd3fc!important}#status,#out{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important}.step{color:#fde68a!important}</style><script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script></head>
+<link rel="stylesheet" href="theme.css?v=3"><script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script></head><body>
 <main>
   <h1>Sign In — MSR 4096</h1>
   <p id="intro">Your one-time code works for your first sign in only. After that, sign in with your added device and fingerprint.</p>
@@ -58,7 +58,7 @@
 
   <h2><span class="step">Step 3.</span> Sign in</h2>
   <button id="go" type="button" disabled>Confirm device and fingerprint first</button>
-  <div id="out" aria-live="polite"></div><p><button id="showRecovery" class="secondary" type="button">Device or fingerprint does not match? Recover account</button></p><div id="recovery" class="hidden"><h2>Account recovery</h2><p>Enter your recovery phrase, then confirm the new device and fingerprint in Step 2. Recovering replaces the old device and fingerprint with the ones you provide here.</p><label for="recoveryPhrase">Recovery phrase</label><input id="recoveryPhrase" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter your recovery phrase"><button id="recover" type="button">Recover account and replace device + fingerprint</button></div>
+  <div id="out" aria-live="polite"></div><p><button id="showRecovery" class="secondary" type="button" aria-expanded="false" aria-controls="recovery">Device or fingerprint does not match? Recover account</button></p><div id="recovery" class="hidden"><h2>Account recovery</h2><p>Enter your recovery phrase, then confirm the new device and fingerprint in Step 2. Recovering replaces the old device and fingerprint with the ones you provide here.</p><label for="recoveryPhrase">Recovery phrase</label><input id="recoveryPhrase" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter your recovery phrase"><button id="recover" type="button">Recover account and replace device + fingerprint</button></div>
 
   <p>New to MSR 4096? <a href="signup.html">Sign up free</a></p>
   <p><a href="index.html">MSR 4096 home</a></p>
@@ -74,13 +74,13 @@ let mode = "first";
 let deviceId = "";
 let credentialId = "";
 
-const statusBox = document.getElementById("status");
-const out = document.getElementById("out");
-const goButton = document.getElementById("go");
-const deviceButton = document.getElementById("confirmDevice");
-const fingerprintButton = document.getElementById("confirmFingerprint");
-const emailInput = document.getElementById("email");
-const codeInput = document.getElementById("code");
+const statusBox = el("status");
+const out = el("out");
+const goButton = el("go");
+const deviceButton = el("confirmDevice");
+const fingerprintButton = el("confirmFingerprint");
+const emailInput = el("email");
+const codeInput = el("code");
 
 function readCustomer() {
   try {
@@ -90,7 +90,7 @@ function readCustomer() {
     return null;
   }
 }
-let forceNewDevice = false; let forceNewFingerprint = false; let recoveryRequired = false; function normPhone(v) { return String(v || "").replace(/\D/g, "").replace(/^00/, ""); } function isPhoneId(v) { return /^[+()\-.\s\d]+$/.test(v) && normPhone(v).length >= 7; } function identityOf(v) { const id = String(v || "").trim(); const saved = readCustomer(); let email = ""; let phone = ""; let username = ""; if (id.includes("@")) email = id.toLowerCase(); else if (isPhoneId(id)) phone = id; else username = id; const matches = saved && saved.email && ((email && saved.email.toLowerCase() === email) || (phone && saved.phone && normPhone(saved.phone) === normPhone(phone)) || (username && saved.username && String(saved.username).toLowerCase() === username.toLowerCase())); if (matches) email = saved.email.toLowerCase(); return { identifier: id, email: email || id.toLowerCase(), phone: phone || (matches ? saved.phone || "" : ""), username: username || (matches ? saved.username || "" : ""), saved: matches ? saved : null }; } function savedForId(v) { return identityOf(v).saved; } function codeOf(d) { d = d || {}; const c = d.customer || {}; return d.code || d.oneTimeCode || d.one_time_code || d.verificationCode || d.verification_code || d.loginCode || d.login_code || d.accessCode || d.access_code || d.otp || c.code || c.oneTimeCode || c.one_time_code || c.verification_code || ""; } function isDeviceLimit(msg) { return /device|fingerprint/i.test(String(msg || "")) && /limit|maximum|max|already|another|mismatch|not match|too many|replace/i.test(String(msg || "")); } function showRecovery(msg) { recoveryRequired = true; forceNewDevice = true; forceNewFingerprint = true; deviceId = ""; credentialId = ""; deviceButton.classList.remove("done"); fingerprintButton.classList.remove("done"); deviceButton.textContent = "📱 Add this device (replacement)"; fingerprintButton.textContent = "👆 Add fingerprint (replacement)"; document.getElementById("recovery").classList.remove("hidden"); refresh(); if (msg) showStatus(msg + " Enter your recovery phrase, confirm the new device and fingerprint above, then recover to replace them.", false); document.getElementById("recoveryPhrase").focus(); } function savedFor(email) {
+let forceNewDevice = false; let forceNewFingerprint = false; let recoveryRequired = false; function normPhone(v) { return String(v || "").replace(/\D/g, "").replace(/^00/, ""); } function isPhoneId(v) { return /^[+()\-.\s\d]+$/.test(v) && normPhone(v).length >= 7; } function identityOf(v) { const id = String(v || "").trim(); const saved = readCustomer(); let email = ""; let phone = ""; let username = ""; if (id.includes("@")) email = id.toLowerCase(); else if (isPhoneId(id)) phone = id; else username = id; const matches = saved && saved.email && ((email && saved.email.toLowerCase() === email) || (phone && saved.phone && normPhone(saved.phone) === normPhone(phone)) || (username && saved.username && String(saved.username).toLowerCase() === username.toLowerCase())); if (matches) email = saved.email.toLowerCase(); return { identifier: id, email: email || id.toLowerCase(), phone: phone || (matches ? saved.phone || "" : ""), username: username || (matches ? saved.username || "" : ""), saved: matches ? saved : null }; } function savedForId(v) { return identityOf(v).saved; } function codeOf(d) { d = d || {}; const c = d.customer || {}; return d.code || d.oneTimeCode || d.one_time_code || d.verificationCode || d.verification_code || d.loginCode || d.login_code || d.accessCode || d.access_code || d.otp || c.code || c.oneTimeCode || c.one_time_code || c.verification_code || ""; } function isDeviceLimit(msg) { return /device|fingerprint/i.test(String(msg || "")) && /limit|maximum|max|already|another|mismatch|not match|too many|replace/i.test(String(msg || "")); } function showRecovery(msg) { recoveryRequired = true; forceNewDevice = true; forceNewFingerprint = true; deviceId = ""; credentialId = ""; deviceButton?.classList.remove("done"); fingerprintButton?.classList.remove("done"); deviceButton.textContent = "📱 Add this device (replacement)"; fingerprintButton.textContent = "👆 Add fingerprint (replacement)"; el("recovery")?.classList.remove("hidden"); refresh(); if (msg) showStatus(msg + " Enter your recovery phrase, confirm the new device and fingerprint above, then recover to replace them.", false); el("recoveryPhrase").focus(); } function savedFor(email) {
   const customer = readCustomer();
   return customer && customer.email &&
     customer.email.toLowerCase() === email.toLowerCase() ? customer : null;
@@ -98,7 +98,7 @@ let forceNewDevice = false; let forceNewFingerprint = false; let recoveryRequire
 function showStatus(message, ok) {
   statusBox.style.display = "block";
   statusBox.textContent = message;
-  statusBox.classList.toggle("ok", !!ok);
+  statusBox?.classList.toggle("ok", !!ok);
 }
 function refresh() {
   const ready = Boolean(deviceId && credentialId);
@@ -111,25 +111,25 @@ function refresh() {
 function resetConfirmed(message) {
   deviceId = "";
   credentialId = "";
-  deviceButton.classList.remove("done");
+  deviceButton?.classList.remove("done");
   deviceButton.textContent = "📱 Confirm this device";
-  fingerprintButton.classList.remove("done");
+  fingerprintButton?.classList.remove("done");
   fingerprintButton.textContent = "👆 Confirm fingerprint";
   refresh();
   if (message) showStatus(message, false);
 }
 function setMode(nextMode) {
   mode = nextMode;
-  document.getElementById("modeFirst").classList.toggle("active", mode === "first");
-  document.getElementById("modeReturning").classList.toggle("active", mode === "returning");
-  document.getElementById("codeField").classList.toggle("hidden", mode !== "first");
-  document.getElementById("intro").textContent = mode === "first"
+  el("modeFirst")?.classList.toggle("active", mode === "first");
+  el("modeReturning")?.classList.toggle("active", mode === "returning");
+  el("codeField")?.classList.toggle("hidden", mode !== "first");
+  el("intro").textContent = mode === "first"
     ? "Use the one-time code from your dashboard for this first sign in. It will not work again after this."
     : "No code is needed now. Sign in with the device and fingerprint you added at signup.";
   resetConfirmed("");
 }
-document.getElementById("modeFirst").onclick = () => setMode("first");
-document.getElementById("modeReturning").onclick = () => setMode("returning");
+el("modeFirst").onclick = () => setMode("first");
+el("modeReturning").onclick = () => setMode("returning");
 emailInput.addEventListener("input", () => {
   if (deviceId || credentialId) {
     resetConfirmed("Email changed. Please confirm this device and your fingerprint again.");
@@ -177,7 +177,7 @@ deviceButton.onclick = async () => {
       return;
     }
     deviceId = currentDeviceId;
-    deviceButton.classList.add("done");
+    deviceButton?.classList.add("done");
     deviceButton.textContent = "✅ Device confirmed";
     showStatus("✅ This device is confirmed. Now confirm your fingerprint.", true);
     refresh();
@@ -218,7 +218,7 @@ fingerprintButton.onclick = async () => {
       showStatus("No fingerprint is added for this account on this device. Use your added device, or use your one-time code for a first sign in.", false);
       return;
     } else {
-      if (mode === "returning" && !(saved && saved.credentialId)) { forceNewFingerprint = true; document.getElementById("codeField").classList.remove("hidden"); document.getElementById("modeFirst").classList.add("active"); document.getElementById("modeReturning").classList.remove("active"); goButton.textContent = "Sign In"; showStatus("No fingerprint was added for this account yet. Adding it now — enter your one-time code and sign in once, then returning sign-in will work.", true); } credential = await navigator.credentials.create({
+      if (mode === "returning" && !(saved && saved.credentialId)) { forceNewFingerprint = true; el("codeField")?.classList.remove("hidden"); el("modeFirst")?.classList.add("active"); el("modeReturning")?.classList.remove("active"); goButton.textContent = "Sign In"; showStatus("No fingerprint was added for this account yet. Adding it now — enter your one-time code and sign in once, then returning sign-in will work.", true); } credential = await navigator.credentials.create({
         publicKey: {
           challenge: randomBytes(32),
           rp: {name: "MSR 4096", id: location.hostname},
@@ -244,7 +244,7 @@ fingerprintButton.onclick = async () => {
       showRecovery("This fingerprint is not the fingerprint added for this account.");
       return;
     }
-    fingerprintButton.classList.add("done");
+    fingerprintButton?.classList.add("done");
     fingerprintButton.textContent = "✅ Fingerprint confirmed";
     showStatus("✅ Fingerprint confirmed. Now confirm this device if you have not confirmed it yet.", true);
     refresh();
@@ -283,7 +283,7 @@ function finishSignIn(email, data, usedCode) {
   location.href = "dashboard.html";
 }
 
-async function postWithFallback(paths, options) { let last = null; for (const path of paths) { try { const r = await fetch(API + path, options); if (r.status !== 404 && r.status !== 405 && r.status !== 501) return r; last = r; } catch (e) { last = e; } } if (last && last.status) return last; throw last || new Error("Could not reach the sign-in service."); } document.getElementById("showRecovery").addEventListener("click", () => { showRecovery("Account recovery is open below."); const recoveryBox = document.getElementById("recovery"); recoveryBox.classList.remove("hidden"); recoveryBox.style.display = "block"; document.getElementById("showRecovery").setAttribute("aria-expanded", "true"); recoveryBox.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => document.getElementById("recoveryPhrase").focus({ preventScroll: true }), 350); }); document.getElementById("recover").onclick = async () => { const identity = identityOf(emailInput.value); const phrase = document.getElementById("recoveryPhrase").value.trim(); if (!identity.identifier) { showStatus("Enter your email, phone number, or username first.", false); return; } if (!phrase) { showStatus("Enter your recovery phrase.", false); return; } if (!deviceId || !credentialId) { showStatus("Confirm the new device and add the new fingerprint in Step 2 first, then recover.", false); return; } try { showStatus("Recovering account and replacing device + fingerprint...", true); const response = await postWithFallback(["/recover"], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: identity.email, identifier: identity.identifier, phone: identity.phone, username: identity.username, recoveryPhrase: phrase, recovery_phrase: phrase, phrase: phrase, deviceId: deviceId, device_id: deviceId, deviceId: deviceId, credentialId: credentialId, identifier: identityOf(emailInput.value).identifier, phone: identityOf(emailInput.value).phone, username: identityOf(emailInput.value).username, replaceDevice: recoveryRequired, replaceFingerprint: recoveryRequired, credentialId: credentialId, credential_id: credentialId, fingerprint: credentialId, fingerprint_id: credentialId, code: codeInput.value.trim() || (savedForId(emailInput.value) && savedForId(emailInput.value).code) || "", replaceDevice: true, replaceFingerprint: true, replace_device: true, replace_fingerprint: true, newDeviceId: deviceId, new_device_id: deviceId, newFingerprint: credentialId, new_fingerprint: credentialId, newCredentialId: credentialId, new_credential_id: credentialId }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || data.message || "Recovery failed. Check your recovery phrase."); recoveryRequired = false; forceNewDevice = false; forceNewFingerprint = false; finishSignIn(identity.email, data, false); } catch (e) { showStatus(e.message || "Recovery failed.", false); } }; goButton.onclick = async () => {
+async function postWithFallback(paths, options) { let last = null; for (const path of paths) { try { const r = await fetch(API + path, options); if (r.status !== 404 && r.status !== 405 && r.status !== 501) return r; last = r; } catch (e) { last = e; } } if (last && last.status) return last; throw last || new Error("Could not reach the sign-in service."); } el("showRecovery").addEventListener("click", () => { showRecovery("Account recovery is open below."); const recoveryBox = el("recovery"); recoveryBox?.classList.remove("hidden"); recoveryBox.style.display = "block"; el("showRecovery").setAttribute("aria-expanded", "true"); recoveryBox.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => el("recoveryPhrase").focus({ preventScroll: true }), 350); }); el("recover").onclick = async () => { const identity = identityOf(emailInput.value); const phrase = el("recoveryPhrase").value.trim(); if (!identity.identifier) { showStatus("Enter your email, phone number, or username first.", false); return; } if (!phrase) { showStatus("Enter your recovery phrase.", false); return; } if (!deviceId || !credentialId) { showStatus("Confirm the new device and add the new fingerprint in Step 2 first, then recover.", false); return; } try { showStatus("Recovering account and replacing device + fingerprint...", true); const response = await postWithFallback(["/recover"], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: identity.email, identifier: identity.identifier, phone: identity.phone, username: identity.username, recoveryPhrase: phrase, recovery_phrase: phrase, phrase: phrase, deviceId: deviceId, device_id: deviceId, deviceId: deviceId, credentialId: credentialId, identifier: identityOf(emailInput.value).identifier, phone: identityOf(emailInput.value).phone, username: identityOf(emailInput.value).username, replaceDevice: recoveryRequired, replaceFingerprint: recoveryRequired, credentialId: credentialId, credential_id: credentialId, fingerprint: credentialId, fingerprint_id: credentialId, code: codeInput.value.trim() || (savedForId(emailInput.value) && savedForId(emailInput.value).code) || "", replaceDevice: true, replaceFingerprint: true, replace_device: true, replace_fingerprint: true, newDeviceId: deviceId, new_device_id: deviceId, newFingerprint: credentialId, new_fingerprint: credentialId, newCredentialId: credentialId, new_credential_id: credentialId }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || data.message || "Recovery failed. Check your recovery phrase."); recoveryRequired = false; forceNewDevice = false; forceNewFingerprint = false; finishSignIn(identity.email, data, false); } catch (e) { showStatus(e.message || "Recovery failed.", false); } }; goButton.onclick = async () => {
   const identity = identityOf(emailInput.value); const email = identity.email || identity.identifier;
   const code = codeInput.value.trim();
   out.style.display = "block";
@@ -372,5 +372,5 @@ if (savedCustomer && savedCustomer.email) {
   setMode("first");
 }
 </script>
-<script src="support-chat.js" defer></script><script>document.getElementById('showRecovery').addEventListener('click',function(){setTimeout(function(){var r=document.getElementById('recovery');if(r.classList.contains('hidden')){r.classList.remove('hidden');r.style.display='block';document.getElementById('showRecovery').setAttribute('aria-expanded','true');r.scrollIntoView({behavior:'smooth',block:'start'});}},60);});</script></body>
+<script src="support-chat.js" defer></script><script>el('showRecovery').addEventListener('click',function(){setTimeout(function(){var r=el('recovery');if(r?.classList.contains('hidden')){r?.classList.remove('hidden');r.style.display='block';el('showRecovery').setAttribute('aria-expanded','true');r.scrollIntoView({behavior:'smooth',block:'start'});}},60);});</script></body>
 </html>
