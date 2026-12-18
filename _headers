@@ -1,7 +1,9 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://giscus.app; style-src 'self' 'unsafe-inline' https://giscus.app; img-src 'self' data: blob: https://hits.sh https://giscus.app; font-src 'self' data:; connect-src 'self' https://msr-4096.sultanramzanrana.workers.dev https://giscus.app https://hits.sh; frame-src https://giscus.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://giscus.app; object-src 'none'; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://giscus.app; style-src 'self' 'unsafe-inline' https://giscus.app; img-src 'self' data: blob: https://hits.sh https://giscus.app; font-src 'self' data:; connect-src 'self' https://msr-4096.sultanramzanrana.workers.dev https://giscus.app https://hits.sh; frame-src https://giscus.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://giscus.app; object-src 'none'; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' data: blob:
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self), publickey-credentials-create=(self)
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self)
   Strict-Transport-Security: max-age=31536000; includeSubDomains

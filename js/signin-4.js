@@ -1,0 +1,1 @@
+el('showRecovery').addEventListener('click',function(){setTimeout(function(){var r=el('recovery');if(r?.classList.contains('hidden')){r?.classList.remove('hidden');r.style.display='block';el('showRecovery').setAttribute('aria-expanded','true');r.scrollIntoView({behavior:'smooth',block:'start'});}},60);});

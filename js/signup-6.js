@@ -1,0 +1,1 @@
+(function(){try{var ref=new URLSearchParams(location.search).get('ref')||localStorage.getItem('msr4096Ref')||'';if(ref){localStorage.setItem('msr4096Ref',ref.toUpperCase());var i=document.getElementById('referral');if(i&&!i.value)i.value=ref.toUpperCase();}}catch(e){}})();
