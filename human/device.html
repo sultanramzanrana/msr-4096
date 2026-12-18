@@ -4,7 +4,7 @@
 label{display:block;margin:14px 0}input,select{width:100%;padding:12px;font-size:16px;box-sizing:border-box}
 button{width:100%;padding:16px;font-size:18px;margin:8px 0;border-radius:10px}
 #code{font-size:44px;letter-spacing:6px;text-align:center;font-weight:bold;margin:20px 0}</style><link rel="stylesheet" href="../theme.css"></head><body><main><body>
-<h1>🔐 MSR 4096 — Device Key</h1>
+<script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script><h1>🔐 MSR 4096 — Device Key</h1>
 <p>This phone is the key. The secret is created and stored in this phone's browser and never leaves it. First time, press <b>Create device secret</b>; the secret_b64 shown
 must be placed in <code>human_token_1.json</code>. Then paste the challenge each time to generate a code.</p>
 
@@ -26,20 +26,20 @@ must be placed in <code>human_token_1.json</code>. Then paste the challenge each
 "use strict";
 const STORE = "msr-4096-device-secret";
 MSRHuman.loadSecretLocally(STORE);
-document.getElementById("enroll").onclick = () => {
+el("enroll").onclick = () => {
   try {
     if (localStorage.getItem(STORE) &&
         !confirm("An old device secret exists. Creating a new one means old locks will not open. Continue?"))
       return;
     const secret = crypto.getRandomValues(new Uint8Array(32));
     const b64 = MSRHuman.bytesToB64(secret);
-    document.getElementById("secret").value = b64;
-    document.getElementById("secret").type = "text";
+    el("secret").value = b64;
+    el("secret").type = "text";
     localStorage.setItem(STORE, b64);
     MSRHuman.setStatus("Device secret created. Put the secret_b64 above into human_token_1.json, then close this page.");
   } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
 };
-document.getElementById("go").onclick = async () => {
+el("go").onclick = async () => {
   try {
     MSRHuman.saveSecretLocally(STORE);
     await MSRHuman.showCode();
