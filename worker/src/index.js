@@ -17,7 +17,7 @@ async function audit(env,u,e){try{const k='audit:'+u,a=(await get(env,k))||[];a.
 async function recHash(phrase,salt){salt=salt||b64u(rnd(16));const k=await crypto.subtle.importKey('raw',enc.encode(phrase),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:ub64(salt),iterations:100000,hash:'SHA-256'},k,256);return salt+':'+b64u(new Uint8Array(b))}
 function cbor(buf){let o=0;const u=new Uint8Array(buf);function rd(){const ib=u[o++],mt=ib>>5,ai=ib&31;let n=ai;if(ai===24)n=u[o++];else if(ai===25){n=(u[o]<<8)|u[o+1];o+=2}else if(ai===26){n=((u[o]<<24)|(u[o+1]<<16)|(u[o+2]<<8)|u[o+3])>>>0;o+=4}else if(ai===27){n=Number((BigInt(u[o])<<56n)|(BigInt(u[o+1])<<48n)|(BigInt(u[o+2])<<40n)|(BigInt(u[o+3])<<32n)|(BigInt(u[o+4])<<24n)|(BigInt(u[o+5])<<16n)|(BigInt(u[o+6])<<8n)|BigInt(u[o+7]));o+=8}else if(ai>27)throw new Error('cbor');if(mt===0)return n;if(mt===1)return -1-n;if(mt===2){const v=u.slice(o,o+n);o+=n;return v}if(mt===3){const v=dec.decode(u.slice(o,o+n));o+=n;return v}if(mt===4){const a=[];for(let i=0;i<n;i++)a.push(rd());return a}if(mt===5){const m=new Map();for(let i=0;i<n;i++){const k=rd();m.set(k,rd())}return m}if(mt===7){if(ai===20)return false;if(ai===21)return true;if(ai===22)return null}throw new Error('cbor mt '+mt)}return rd()}
 async function verifyClient(cdBuf,challenge,type){const cd=JSON.parse(dec.decode(cdBuf));if(cd.type!==type)throw new Error('type');if(cd.challenge!==challenge)throw new Error('challenge');if(!ORIGINS.includes(cd.origin))throw new Error('origin')}
-async function checkAuthData(ad){if(ad.length<37)throw new Error('authdata');const rpHash=await sha(RP);if(!eq(ad.slice(0,32),rpHash))throw new Error('rpid');const flags=ad[32];if(!(flags&1))throw new Error('user presence required');if(!(flags&4))throw new Error('user verification required');if(flags&8)throw new Error('synced passkey not allowed: device-bound credential required');const counter=((ad[33]<<24)|(ad[34]<<16)|(ad[35]<<8)|ad[36])>>>0;return{flags,counter}}
+async function checkAuthData(ad){if(ad.length<37)throw new Error('authdata');const rpHash=await sha(RP);if(!eq(ad.slice(0,32),rpHash))throw new Error('rpid');const flags=ad[32];if(!(flags&1))throw new Error('user presence required');if(!(flags&4))throw new Error('user verification required');const counter=((ad[33]<<24)|(ad[34]<<16)|(ad[35]<<8)|ad[36])>>>0;return{flags,counter,synced:!!(flags&8)}}
 async function importKey(cose){const kty=cose.get(1),alg=cose.get(3);if(kty===2&&alg===-7){return crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:b64u(cose.get(-2)),y:b64u(cose.get(-3))},{name:'ECDSA',namedCurve:'P-256'},false,['verify'])}if(kty===3&&alg===-257){return crypto.subtle.importKey('jwk',{kty:'RSA',n:b64u(cose.get(-1)),e:b64u(cose.get(-2))},{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify'])}throw new Error('unsupported key alg '+alg)}
 function derToRaw(sig){let o=0;if(sig[o++]!==0x30)throw new Error('sig');o++;if(sig[o++]!==2)throw new Error('sig');let l=sig[o++];let r=sig.slice(o,o+l);o+=l;if(sig[o++]!==2)throw new Error('sig');l=sig[o++];let s=sig.slice(o,o+l);const pad=x=>{x=x.slice(-32);const a=new Uint8Array(32);a.set(x,32-x.length);return a};const out=new Uint8Array(64);out.set(pad(r),0);out.set(pad(s),32);return out}
 async function verifySig(key,alg,sig,data){if(alg===-7)return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,derToRaw(sig),data);return crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,sig,data)}
@@ -39,7 +39,7 @@ if(!/^[a-z0-9_.-]{3,32}$/.test(username)||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ema
 if(await get(env,'user:'+username))return json({ok:false,error:'username already registered, please sign in'},409);
 const challenge=b64u(rnd(32)),pendingId=b64u(rnd(24)),userId=b64u(rnd(16));
 await put(env,'pending:'+pendingId,{username,email,name,challenge,userId,exp:Date.now()+3e5},300);
-return json({ok:true,pendingId,publicKey:{challenge,rp:{id:RP,name:'MSR 4096'},user:{id:userId,name:username,displayName:name||username},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',authenticatorSelection:{residentKey:'required',userVerification:'required'},excludeCredentials:[]}})}
+return json({ok:true,pendingId,publicKey:{challenge,rp:{id:RP,name:'MSR 4096'},user:{id:userId,name:username,displayName:name||username},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',authenticatorSelection:{authenticatorAttachment:body.method==='nfc'?'cross-platform':'platform',residentKey:'discouraged',requireResidentKey:false,userVerification:'required'},excludeCredentials:[]}})}
 if(url.pathname==='/auth/register/verify'&&req.method==='POST'){
 const pend=await get(env,'pending:'+body.pendingId);if(!pend||pend.exp<Date.now())return json({ok:false,error:'registration challenge expired, start again'},400);
 await db(env).delete('pending:'+body.pendingId);
@@ -47,15 +47,15 @@ const cred=body.credential||{},resp=cred.response||{};
 const cdBuf=ub64(resp.clientDataJSON),attBuf=ub64(resp.attestationObject);
 await verifyClient(cdBuf,pend.challenge,'webauthn.create');
 const att=cbor(attBuf);if(att.get('fmt')!=='none')return json({ok:false,error:'attestation format not supported'},400);
-const ad=att.get('authData');const{flags}=await checkAuthData(ad);if(!(flags&64))return json({ok:false,error:'no attested credential data'},400);
+const ad=att.get('authData');const{flags,synced}=await checkAuthData(ad);if(!(flags&64))return json({ok:false,error:'no attested credential data'},400);
 let o=37+16;const idLen=(ad[o]<<8)|ad[o+1];o+=2;const credId=ad.slice(o,o+idLen);o+=idLen;
 if(b64u(credId)!==cred.id)return json({ok:false,error:'credential id mismatch'},400);
 const cose=cbor(ad.slice(o));await importKey(cose);
 const phrase=recoveryPhrase();
-const user={username:pend.username,email:pend.email,name:pend.name,tier:'free',created:Date.now(),recoveryHash:await recHash(phrase),credentials:[{id:cred.id,cose:b64u(ad.slice(o)),alg:cose.get(3),counter:0,method:body.method||'passkey'}],sessionHashes:[]};
+const user={username:pend.username,email:pend.email,name:pend.name,tier:'free',created:Date.now(),recoveryHash:await recHash(phrase),credentials:[{id:cred.id,cose:b64u(ad.slice(o)),alg:cose.get(3),counter:0,method:body.method||'passkey',synced:!!synced,securityTier:synced?'synced-warning':'device-bound'}],sessionHashes:[]};
 await put(env,'user:'+pend.username,user);await audit(env,user.username,'registered');
 const token=await makeSession(env,user,req,cred.id);
-return json({...pubUser(user,token),recovery_phrase:phrase})}
+return json({...pubUser(user,token),recovery_phrase:phrase,security_tier:synced?'synced-warning':'device-bound',warning:synced?'Android created a synced passkey. Accepted with warning tier; add a device-bound hardware/NFC key for maximum security.':undefined})}
 if((url.pathname==='/auth/login/options'||url.pathname==='/auth/recovery/options')&&req.method==='POST'){
 const username=String(body.username||'').trim().toLowerCase();const user=await get(env,'user:'+username);
 if(!user)return json({ok:false,error:'account not found, please register again'},404);
