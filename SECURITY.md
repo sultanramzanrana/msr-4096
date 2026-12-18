@@ -16,3 +16,11 @@ Traditional WebAuthn (ES256/RS256) today. No quantum-proof claim is made. Migrat
 
 ## Claims
 MSR 4096 does not claim AI-proof, quantum-proof, or never-open encryption. It is designed to resist automated attacks using standard, reviewed cryptography.
+
+## Server protection (96 expansion)
+- Server auth: WebAuthn assertion verified server-side; API protection: strict origin/CORS, no-store, nosniff, per-IP and per-account rate limits, own-account authorization only.
+- Audit log per account (register, login, recovery, revoke, rotation, binding mismatch).
+- KMS/HSM design: production keys in Cloudflare secrets/KMS or external HSM, envelope encryption, key rotation, no keys in repos; not yet provisioned - design only.
+- DDoS/WAF: Cloudflare edge DDoS protection applies to pages.dev/workers.dev; custom WAF rules require a custom domain zone (not available on pages.dev), so no custom WAF is claimed.
+- Backup encryption: AES-256-GCM encrypted backups with keys held outside the backup; restore tested before reliance.
+- DB: Cloudflare KV MSR96_KV now; D1 if relational queries/transactions are needed.
