@@ -29,7 +29,7 @@ export default{async fetch(req,env){const url=new URL(req.url);try{
 if(req.method==='OPTIONS')return json({ok:true});
 if(url.pathname==='/health')return json({ok:true,service:'MSR 4096 secure auth'});
 if(url.pathname==='/tiers'||url.pathname==='/pricing')return json({ok:true,tiers:TIERS});
-if(url.pathname==='/check-username'){const u=(url.searchParams.get('username')||'').toLowerCase();const ex=u?await get(env,'user:'+u):null;return json({ok:true,available:!ex,username:u})}
+if(url.pathname==='/check-username'){const u=(url.searchParams.get('username')||'').toLowerCase();const ex=u?await get(env,'user:'+u):null;const reserved=['admin','msr4096','msr-4096','support','root'].includes(u);return json({ok:true,available:!ex&&!reserved,username:u})}
 // API protection: per-IP rate limit on auth paths
 if(url.pathname.startsWith('/auth/')){const ip=req.headers.get('cf-connecting-ip')||'unknown';const k='iprl:'+await hashHex(ip);const n=(await get(env,k))||0;if(n>=120)return json({ok:false,error:'rate limited'},429);await put(env,k,n+1,60)}
 const body=req.method==='POST'?await req.json().catch(()=>({})):{};
