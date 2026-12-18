@@ -1,0 +1,41 @@
+// Secure WebAuthn auth. No secrets in localStorage. Session+profile in sessionStorage only.
+(function(){
+'use strict';
+['msr4096_device_secret','msr4096_customer','msr4096_recovery','msr4096_code'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+const API='https://msr-4096.sultanramzanrana.workers.dev';
+const $=id=>document.getElementById(id);
+const b64u=b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer};
+function out(msg){const el=$('auth-out')||$('out')||document.querySelector('[id$=out]');if(el){el.textContent=msg;el.style.display='block'}else alert(msg)}
+async function api(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw new Error(d.error||('HTTP '+r.status));return d}
+function saveSession(d){sessionStorage.setItem('msr4096_session',d.session_token||'');sessionStorage.setItem('msr4096_profile',JSON.stringify({username:d.username,email:d.email,name:d.name,tier:d.tier,devices_registered:d.devices_registered}))}
+function credJSON(c){const r=c.response;const o={id:c.id,type:c.type,response:{clientDataJSON:b64u(r.clientDataJSON)}};if(r.attestationObject)o.response.attestationObject=b64u(r.attestationObject);if(r.authenticatorData)o.response.authenticatorData=b64u(r.authenticatorData);if(r.signature)o.response.signature=b64u(r.signature);if(r.userHandle)o.response.userHandle=b64u(r.userHandle);return o}
+async function register(method){
+ const username=($('username')||{}).value?.trim().toLowerCase(),email=($('email')||{}).value?.trim().toLowerCase(),name=($('name')||{}).value?.trim()||'';
+ if(!username||!email){out('Enter username and email first.');return}
+ out('Creating secure credential... approve with '+(method==='fingerprint'?'fingerprint / passkey':method==='nfc'?'NFC security key':'device passkey')+'.');
+ const opt=await api('/auth/register/options',{username,email,name,method});
+ const pk=opt.publicKey;pk.challenge=ub64(pk.challenge);pk.user.id=ub64(pk.user.id);
+ const cred=await navigator.credentials.create({publicKey:pk});
+ const d=await api('/auth/register/verify',{pendingId:opt.pendingId,method,credential:credJSON(cred)});
+ saveSession(d);
+ out('Account created. SAVE this recovery phrase now (shown once, never stored on this device): '+d.recovery_phrase+'  Then open dashboard.html');
+}
+async function login(method){
+ const username=(($('username')||$('identifier')||{}).value||'').trim().toLowerCase();
+ if(!username){out('Enter your username first.');return}
+ const phraseEl=$('recovery')||$('recovery-phrase')||$('code');
+ const opt=await api('/auth/login/options',{username,method});
+ if(phraseEl&&phraseEl.value.trim()){const d=await api('/auth/login/verify',{challengeId:opt.challengeId,recovery_phrase:phraseEl.value.trim()});saveSession(d);out('Signed in. New recovery phrase (save now, shown once): '+d.recovery_phrase);return}
+ out('Approve with '+(method==='fingerprint'?'fingerprint / passkey':method==='nfc'?'NFC security key':'device passkey')+'...');
+ const pk=opt.publicKey;pk.challenge=ub64(pk.challenge);pk.allowCredentials=(pk.allowCredentials||[]).map(c=>({type:'public-key',id:ub64(c.id)}));
+ const cred=await navigator.credentials.get({publicKey:pk});
+ const d=await api('/auth/login/verify',{challengeId:opt.challengeId,credential:credJSON(cred)});
+ saveSession(d);out('Signed in as '+d.username+'. Open dashboard.html');
+}
+function bind(id,fn){const el=$(id);if(el)el.addEventListener('click',e=>{e.preventDefault();fn().catch(err=>out('Error: '+(err.message||err)))})}
+const isSignup=!!$('signup-btn')||location.pathname.includes('signup');
+const handler=isSignup?register:login;
+bind('device-btn',()=>handler('device'));bind('nfc-btn',()=>handler('nfc'));bind('finger-btn',()=>handler('fingerprint'));bind('fingerprint-btn',()=>handler('fingerprint'));bind('signup-btn',()=>handler('device'));
+window.MSR4096SecureAuth={register,login};
+})();
