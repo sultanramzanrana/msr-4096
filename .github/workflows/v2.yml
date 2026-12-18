@@ -1,0 +1,35 @@
+name: V2 hardening one-time
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          python3 - << 'PY'
+          import pathlib,re
+          p=pathlib.Path('worker/src/index.js');s=p.read_text()
+          s=s.replace("async function makeSession(env,user){const token=rand(32);await env.MSR96_KV.put('session:'+await sha(token),JSON.stringify({username:user.username,exp:Date.now()+7*864e5}),{expirationTtl:7*86400});return token}","async function audit(env,u,e){try{let k='audit:'+u,a=JSON.parse(await env.MSR96_KV.get(k)||'[]');a.push({e,t:new Date().toISOString()});await env.MSR96_KV.put(k,JSON.stringify(a.slice(-100))) }catch(_){}} async function makeSession(env,user,req,cred){const token=rand(32),h=await sha(token);await env.MSR96_KV.put('session:'+h,JSON.stringify({username:user.username,cred:cred||null,ua:await sha(req.headers.get('user-agent')||''),exp:Date.now()+36e5}),{expirationTtl:3600});user.sessionHashes=[...(user.sessionHashes||[]),h].slice(-10);await env.MSR96_KV.put('user:'+user.username,JSON.stringify(user));await audit(env,user.username,'session_created');return token} async function recHash(phrase,salt){salt=salt||rand(16);let k=await crypto.subtle.importKey('raw',enc.encode(phrase),'PBKDF2',false,['deriveBits']);let b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(salt),iterations:100000,hash:'SHA-256'},k,256);return salt+':'+b64e(new Uint8Array(b))}")
+          s=s.replace('recoveryHash:await sha(phrase)','recoveryHash:await recHash(phrase)')
+          s=s.replace('const token=await makeSession(env,user);return json({ok:true,token,profile:profile(user),recoveryPhrase:phrase},200,req)','const token=await makeSession(env,user,req,credId);await audit(env,user.username,"registered");return json({ok:true,token,expiresIn:3600,profile:profile(user),recoveryPhrase:phrase},200,req)')
+          s=s.replace("let h=await sha(b.recoveryPhrase);if(h!==user.recoveryHash)return json({error:'invalid recovery phrase'},401,req);let phrase=words();user.recoveryHash=await sha(phrase);await env.MSR96_KV.put('user:'+user.username,JSON.stringify(user));const token=await makeSession(env,user);return json({ok:true,token,profile:profile(user),recoveryPhrase:phrase,note:'old recovery phrase revoked'},200,req)","let rl=+(await env.MSR96_KV.get('rl:'+user.username)||0);if(rl>=5){await audit(env,user.username,'recovery_rate_limited');return json({error:'too many recovery attempts, try later'},429,req)}let ok=false;try{ok=(await recHash(b.recoveryPhrase,user.recoveryHash.split(':')[0]))===user.recoveryHash}catch(_){}if(!ok){await env.MSR96_KV.put('rl:'+user.username,String(rl+1),{expirationTtl:3600});await audit(env,user.username,'recovery_failed');return json({error:'invalid recovery phrase'},401,req)}await env.MSR96_KV.delete('rl:'+user.username);for(let h of user.sessionHashes||[])await env.MSR96_KV.delete('session:'+h);user.sessionHashes=[];user.credentials=[];let phrase=words();user.recoveryHash=await recHash(phrase);await env.MSR96_KV.put('user:'+user.username,JSON.stringify(user));await audit(env,user.username,'recovery_used_old_keys_revoked_notification');const token=await makeSession(env,user,req,null);return json({ok:true,token,expiresIn:3600,profile:profile(user),recoveryPhrase:phrase,note:'old credentials, sessions and recovery phrase revoked; re-register a passkey'},200,req)")
+          s=s.replace('const token=await makeSession(env,user);return json({ok:true,token,profile:profile(user)},200,req)','const token=await makeSession(env,user,req,cred.id);await audit(env,user.username,"login");return json({ok:true,token,expiresIn:3600,profile:profile(user)},200,req)')
+          s=s.replace("if(path==='/auth/me'){","if(path==='/auth/refresh'||path==='/auth/audit'||path==='/auth/me'){")
+          s=s.replace("let user=JSON.parse(await env.MSR96_KV.get('user:'+sess.username)||'null');return user?json({ok:true,profile:profile(user)},200,req):json({error:'not found'},404,req)","if(sess.ua&&sess.ua!==await sha(req.headers.get('user-agent')||'')){await audit(env,sess.username,'session_binding_mismatch');return json({error:'session binding mismatch'},401,req)}let user=JSON.parse(await env.MSR96_KV.get('user:'+sess.username)||'null');if(!user)return json({error:'not found'},404,req);if(path==='/auth/audit')return json({ok:true,audit:JSON.parse(await env.MSR96_KV.get('audit:'+user.username)||'[]')},200,req);if(path==='/auth/refresh'){await env.MSR96_KV.delete('session:'+await sha(tok));user.sessionHashes=(user.sessionHashes||[]).filter(h=>h!==await sha(tok));const token=await makeSession(env,user,req,sess.cred);await audit(env,user.username,'session_rotated');return json({ok:true,token,expiresIn:3600,profile:profile(user)},200,req)}return json({ok:true,profile:profile(user)},200,req)")
+          p.write_text(s)
+          for f in pathlib.Path('.').rglob('*.html'):
+           t=f.read_text(errors='ignore');o=t
+           for a,b in [('quantum-proof','designed with post-quantum considerations'),('Quantum-proof','Designed with post-quantum considerations'),('AI-proof','designed to resist automated attacks'),('unbreakable','strong'),('Unbreakable','Strong'),('impossible to break','hard to break'),('cannot be hacked','is designed to resist hacking')]:t=t.replace(a,b)
+           if t!=o:f.write_text(t)
+          print('v2 patched')
+          PY
+          rm .github/workflows/v2.yml
+          git config user.name sultanramzanrana
+          git config user.email sultanramzanrana@users.noreply.github.com
+          git add -A
+          git commit -m "Harden auth v2: expiry replay binding, salted recovery, rate limit, revoke, rotating short sessions, audit, soften claims" || echo nochange
+          git push
