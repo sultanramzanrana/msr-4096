@@ -58,6 +58,7 @@
         <div class="field"><span class="label">Email</span><span class="value" id="customerEmail">—</span></div>
         <div class="field"><span class="label">Plan</span><span class="value" id="customerPlan">—</span></div>
         <div class="field"><span class="label">Signed up</span><span class="value" id="customerDate">—</span></div>
+        <div class="field"><span class="label">Human verification</span><span class="value" id="customerVerification">—</span></div>
       </div>
     </section>
 
@@ -176,6 +177,11 @@ if (!customer || (!customer.email && !customer.code)) {
   document.getElementById("customerDate").textContent = customer.signedUpAt
     ? new Date(customer.signedUpAt).toLocaleString()
     : "—";
+  const methodLabels = {fingerprint: "Fingerprint", nfc: "NFC card", device: "This device"};
+  document.getElementById("customerVerification").textContent = customer.verificationMethod
+    ? "✅ " + (methodLabels[customer.verificationMethod] || customer.verificationMethod) +
+      " · " + (TYPE_LABELS[customer.verificationType] || customer.verificationType || "")
+    : "Not verified yet — complete verification below";
   document.getElementById("oneTimeCode").textContent =
     customer.code || "Code was not returned. Please contact MSR 4096 support.";
 
