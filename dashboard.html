@@ -62,7 +62,7 @@
       <h2 id="accountTitle">Customer account</h2>
       <div class="grid">
         <div class="field"><span class="label">Name</span><span class="value" id="customerName">—</span></div>
-        <div class="field"><span class="label">Email</span><span class="value" id="customerEmail">—</span></div>
+        <div class="field"><span class="label">Email</span><span class="value" id="customerEmail">—</span></div><div class="field"><span class="label">Phone</span><span class="value" id="customerPhone">—</span></div><div class="field"><span class="label">Username</span><span class="value" id="customerUsername">—</span></div>
         <div class="field"><span class="label">Plan</span><span class="value" id="customerPlan">—</span></div>
         <div class="field"><span class="label">Signed up</span><span class="value" id="customerDate">—</span></div>
         <div class="field"><span class="label">Device</span><span class="value" id="customerDevice">—</span></div>
@@ -125,11 +125,7 @@
       <p class="status" id="signOutStatus" aria-live="polite"></p>
     </section>
 
-    <section class="card">
-      <h2>Account on this device</h2>
-      <p class="small">Removing your account from this device also removes your saved one-time code and recovery phrase from this device. Only do this after you have saved them somewhere safe.</p>
-      <button class="button danger" id="removeCustomer" type="button">Remove account from this device</button>
-    </section>
+    
   </div>
 
   <p><a href="index.html">MSR 4096 home</a> · <a href="signup.html">Sign up</a> · <a href="signin.html">Sign in</a></p>
@@ -211,7 +207,7 @@ if (!customer || !customer.email) {
   document.getElementById("welcome").textContent =
     "Welcome, " + (customer.name || "customer") + ". Your MSR 4096 account is ready.";
   document.getElementById("customerName").textContent = customer.name || "—";
-  document.getElementById("customerEmail").textContent = customer.email || "—";
+  document.getElementById("customerEmail").textContent = customer.email || "—"; document.getElementById("customerPhone").textContent = customer.phone || "—"; document.getElementById("customerUsername").textContent = customer.username || "—";
   const plan = String(customer.tier || customer.plan || "free").toLowerCase();
   document.getElementById("customerPlan").textContent = PLAN_LABELS[plan] || plan;
   document.getElementById("customerDate").textContent = customer.signedUpAt
@@ -226,7 +222,7 @@ if (!customer || !customer.email) {
 
   const codeBox = document.getElementById("oneTimeCode");
   const copyCodeButton = document.getElementById("copyCode");
-  if (customer.oneTimeCodeUsed) {
+  const codeValue = customer.code || customer.oneTimeCode || customer.one_time_code || customer.verification_code || customer.login_code || customer.access_code || ""; if (customer.oneTimeCodeUsed && !codeValue) {
     codeBox.textContent = "One-time code used";
     document.getElementById("codeWarning").textContent =
       "Your one-time code has been used and will not work again. Sign in and sign out with your device and fingerprint only.";
@@ -334,7 +330,7 @@ if (!customer || !customer.email) {
     location.href = "signin.html";
   });
 
-  document.getElementById("removeCustomer").addEventListener("click", () => {
+  if (false) document.getElementById("removeCustomer").addEventListener("click", () => {
     if (!confirm("Remove your account, one-time code and recovery phrase from this device?")) return;
     localStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem(SESSION_KEY);
