@@ -49,7 +49,7 @@
   </div>
 
   <h2><span class="step">Step 2.</span> Add device, NFC, and fingerprint</h2>
-  <p><b>Fingerprint is mandatory, plus your selected pair.</b> Add/select this device OR add/select an NFC card, then confirm your fingerprint to continue.</p>
+  <p><b>Device and fingerprint are required. NFC card is optional.</b> Add this device and confirm your fingerprint to continue. Add an NFC card only if you want to.</p>
   <div class="methods">
     <button id="confirmDevice" class="secondary" type="button">📱 Add this device</button>
     <button id="confirmNfc" class="secondary" type="button">💳 Add NFC card</button><button id="confirmFingerprint" class="secondary" type="button">👆 Add fingerprint</button>
@@ -101,7 +101,7 @@ function showStatus(message, ok) {
   statusBox?.classList.toggle("ok", !!ok);
 }
 function refresh() {
-  const pairReady = (selectedPair === "device" && Boolean(deviceId)) || (selectedPair === "nfc" && Boolean(nfcId)); const ready = Boolean(credentialId && pairReady);
+  const pairReady = Boolean(deviceId); const ready = Boolean(credentialId && pairReady);
   goButton.disabled = !ready;
   goButton.textContent = ready
     ? "Sign in and open my dashboard"
