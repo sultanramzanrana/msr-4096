@@ -1,0 +1,14 @@
+{
+  "name": "msr-4096",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": true,
+  "kv_namespaces": [{"binding": "MSR96_KV", "id": "6054093a52ef47e2b6196e537b41f3e4"}]
+}
+
+
+
+
+
+
+
