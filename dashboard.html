@@ -9,7 +9,7 @@
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1226;color:#fff;margin:0;padding:32px 18px 48px}
-  main{max-width:860px;margin:auto}
+  main{max-width:860px;margin:auto;display:flex;flex-direction:column}#demos{order:99}
   h1{color:#f5c542;margin:0 0 8px;font-size:clamp(30px,6vw,44px)}
   h2{margin:0 0 14px;font-size:22px}
   p{line-height:1.65;color:#dbe4ff}
@@ -118,9 +118,9 @@
         <p>Confirm both to sign out:</p>
         <div class="buttons">
           <button class="button secondary" id="confirmDevice" type="button" style="display:block!important;width:100%!important;visibility:visible!important;opacity:1!important">📱 Confirm this device</button>
-          <button class="button secondary" id="confirmFingerprint" type="button" style="display:block!important;width:100%!important;visibility:visible!important;opacity:1!important">👆 Confirm fingerprint</button>
+          <button class="button secondary" id="confirmNfc" type="button" style="display:block!important;width:100%!important;visibility:visible!important;opacity:1!important">💳 Confirm NFC card (pair option)</button><button class="button secondary" id="confirmFingerprint" type="button" style="display:block!important;width:100%!important;visibility:visible!important;opacity:1!important">👆 Confirm fingerprint</button>
         </div>
-        <button class="button" id="finishSignOut" type="button" disabled>Confirm device and fingerprint first</button>
+        <button class="button" id="finishSignOut" type="button" disabled>Select device or NFC pair + fingerprint (mandatory) first</button>
       </div>
       <p class="status" id="signOutStatus" aria-live="polite"></p>
     </section>
@@ -253,13 +253,13 @@ if (!customer || !customer.email) {
     finishSignOut.disabled = !ready;
     finishSignOut.textContent = ready
       ? "Sign out now"
-      : "Confirm device and fingerprint first";
+      : "Select device or NFC pair + fingerprint (mandatory) first";
     if (ready) {
       signOutStatus.textContent = "✅ Device and fingerprint confirmed. You can sign out now.";
     }
   }
   el("startSignOut").addEventListener("click", () => {
-    const signOutBox = el("signOutConfirm"); signOutBox?.classList.remove("hidden"); signOutBox.removeAttribute("hidden"); signOutBox.style.setProperty("display", "block", "important"); ["confirmDevice", "confirmFingerprint", "finishSignOut"].forEach(id => { const b = el(id); b?.classList.remove("hidden"); b.removeAttribute("hidden"); b.style.setProperty("display", "block", "important"); b.style.setProperty("visibility", "visible", "important"); b.style.setProperty("opacity", "1", "important"); }); signOutBox?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const signOutBox = el("signOutConfirm"); signOutBox?.classList.remove("hidden"); signOutBox.removeAttribute("hidden"); signOutBox.style.setProperty("display", "block", "important"); ["confirmDevice", "confirmNfc", "confirmFingerprint", "finishSignOut"].forEach(id => { const b = el(id); b?.classList.remove("hidden"); b.removeAttribute("hidden"); b.style.setProperty("display", "block", "important"); b.style.setProperty("visibility", "visible", "important"); b.style.setProperty("opacity", "1", "important"); }); signOutBox?.scrollIntoView({ behavior: "smooth", block: "start" });
     signOutStatus.textContent = "Confirm this device and your fingerprint to sign out.";
   });
   el("confirmDevice").addEventListener("click", async (event) => { const button = event.currentTarget;
@@ -280,7 +280,7 @@ if (!customer || !customer.email) {
       signOutStatus.textContent = "Device confirmation failed: " + error.message;
     }
   });
-  el("confirmFingerprint").addEventListener("click", async (event) => { const button = event.currentTarget;
+  el("confirmNfc").addEventListener("click", async (event) => { const button = event.currentTarget; if (!("NDEFReader" in window)) { signOutStatus.textContent = "NFC is not supported on this browser or device. Select the device pair instead — fingerprint is mandatory."; return; } try { const reader = new NDEFReader(); await reader.scan(); signOutStatus.textContent = "Tap your NFC card to this device..."; reader.onreading = e => { signOutNfcId = e.serialNumber || signOutNfcId; if (signOutNfcId) localStorage.setItem("msr4096NfcId", signOutNfcId); signOutNfc = true; signOutPair = "nfc"; localStorage.setItem("msr4096SelectedPair", signOutPair); if (button) { button.classList.add("done"); button.textContent = "✅ NFC pair selected"; } signOutStatus.textContent = "NFC pair selected. Now confirm your fingerprint — fingerprint is mandatory."; updateSignOut(); }; reader.onreadingerror = () => { signOutStatus.textContent = "NFC card could not be read. Try again or select the device pair — fingerprint is mandatory."; }; } catch (e) { signOutStatus.textContent = "NFC could not start: " + e.message + " Select the device pair instead — fingerprint is mandatory."; } }); el("confirmFingerprint").addEventListener("click", async (event) => { const button = event.currentTarget;
     if (!window.PublicKeyCredential || !navigator.credentials) {
       signOutStatus.textContent = "Fingerprint is not available in this browser.";
       return;
