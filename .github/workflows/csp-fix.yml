@@ -1,0 +1,59 @@
+name: CSP fix one-time
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract inline scripts and tighten headers
+        run: |
+          python3 <<'PY'
+          import re, pathlib, sys
+          root = pathlib.Path('.')
+          pages = {
+              'signup.html': ('signup', ''),
+              'signin.html': ('signin', ''),
+              'dashboard.html': ('dashboard', ''),
+              'human/device.html': ('human-device', '../'),
+              'human/nfc.html': ('human-nfc', '../'),
+              'human/fingerprint.html': ('human-fingerprint', '../'),
+          }
+          (root / 'js').mkdir(exist_ok=True)
+          for rel, (name, prefix) in pages.items():
+              p = root / rel
+              html = p.read_text(encoding='utf-8')
+              blocks = re.findall(r'<script>(.*?)</script>', html, flags=re.S)
+              assert len(blocks) == 1, (rel, len(blocks))
+              js = blocks[0].strip() + '\n'
+              (root / 'js' / (name + '.js')).write_text(js, encoding='utf-8')
+              html = re.sub(r'<script>.*?</script>', '<script src="' + prefix + 'js/' + name + '.js"></script>', html, count=1, flags=re.S)
+              p.write_text(html, encoding='utf-8')
+              print('extracted', rel, '->', 'js/' + name + '.js', len(js))
+          left = []
+          for p in root.rglob('*.html'):
+              if '<script>' in p.read_text(encoding='utf-8'):
+                  left.append(str(p))
+          assert not left, left
+          h = root / '_headers'
+          t = h.read_text(encoding='utf-8')
+          assert "script-src 'self' 'unsafe-inline'" in t
+          t = t.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'")
+          t = t.replace(', publickey-credentials-create=(self)', '')
+          if 'Cross-Origin-Opener-Policy' not in t:
+              t = t.replace('  Referrer-Policy: strict-origin-when-cross-origin\n', '  Referrer-Policy: strict-origin-when-cross-origin\n  Cross-Origin-Opener-Policy: same-origin-allow-popups\n  Cross-Origin-Resource-Policy: same-origin\n')
+          assert 'unsafe-inline' not in t.split('script-src')[1].split(';')[0]
+          h.write_text(t, encoding='utf-8')
+          print(t)
+          pathlib.Path('.github/workflows/csp-fix.yml').unlink()
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Remove CSP unsafe-inline: externalize inline scripts, tighten headers"
+          git push
