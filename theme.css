@@ -32,3 +32,9 @@ img{max-width:100%;height:auto;border-radius:12px}
 main{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.45)!important;border-radius:16px!important;box-shadow:0 18px 45px rgba(15,23,42,.35);backdrop-filter:blur(10px);padding:22px!important;margin:18px auto!important}
 main .card,main article,main .demo{background:rgba(255,255,255,.10)!important}
 main{max-width:760px!important;background:rgba(255,255,255,.20)!important;border:2px solid rgba(255,255,255,.65)!important}
+
+/* Separate box for brand and every major heading, same theme on all pages */
+.brand,.logo,header,nav{background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.55)!important;border-radius:14px!important;box-shadow:0 10px 28px rgba(15,23,42,.28);backdrop-filter:blur(10px);padding:14px 18px!important;margin:18px 0!important}
+h1,h2{background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.55)!important;border-radius:14px!important;box-shadow:0 10px 28px rgba(15,23,42,.28);backdrop-filter:blur(10px);padding:14px 18px!important;margin:18px 0!important}
+h3{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.45)!important;border-radius:12px!important;box-shadow:0 8px 22px rgba(15,23,42,.24);backdrop-filter:blur(10px);padding:12px 16px!important;margin:16px 0!important}
+header h1,header h2,nav h1,nav h2,.brand h1,.brand h2{border:0!important;box-shadow:none;background:transparent!important;padding:0!important;margin:0!important}
