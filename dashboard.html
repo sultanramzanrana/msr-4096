@@ -117,8 +117,8 @@
       <div id="signOutConfirm" class="hidden" style="display:none!important">
         <p>Confirm both to sign out:</p>
         <div class="buttons">
-          <button class="button secondary" id="confirmDevice" type="button">📱 Confirm this device</button>
-          <button class="button secondary" id="confirmFingerprint" type="button">👆 Confirm fingerprint</button>
+          <button class="button secondary" id="confirmDevice" type="button" style="display:block!important;width:100%!important;visibility:visible!important;opacity:1!important">📱 Confirm this device</button>
+          <button class="button secondary" id="confirmFingerprint" type="button" style="display:block!important;width:100%!important;visibility:visible!important;opacity:1!important">👆 Confirm fingerprint</button>
         </div>
         <button class="button" id="finishSignOut" type="button" disabled>Confirm device and fingerprint first</button>
       </div>
@@ -139,8 +139,8 @@ const DEVICE_KEY = "msr4096DeviceSecret";
 const PLAN_LABELS = {
   free: "Free",
   personal: "Personal — 1 phone, 1 laptop, 1 tablet, 1 desktop",
-  company: "Company — 40,000 devices devices",
-  enterprise: "Enterprise — Unlimited devices devices"
+  company: "Company — 40,000 devices",
+  enterprise: "Enterprise — Unlimited devices"
 };
 let signOutDeviceId = "";
 let signOutCredentialId = "";
@@ -259,7 +259,7 @@ if (!customer || !customer.email) {
     }
   }
   el("startSignOut").addEventListener("click", () => {
-    el("signOutConfirm")?.classList.remove("hidden");
+    const signOutBox = el("signOutConfirm"); signOutBox?.classList.remove("hidden"); signOutBox.removeAttribute("hidden"); signOutBox.style.setProperty("display", "block", "important"); ["confirmDevice", "confirmFingerprint", "finishSignOut"].forEach(id => { const b = el(id); b?.classList.remove("hidden"); b.removeAttribute("hidden"); b.style.setProperty("display", "block", "important"); b.style.setProperty("visibility", "visible", "important"); b.style.setProperty("opacity", "1", "important"); }); signOutBox?.scrollIntoView({ behavior: "smooth", block: "start" });
     signOutStatus.textContent = "Confirm this device and your fingerprint to sign out.";
   });
   el("confirmDevice").addEventListener("click", async (event) => { const button = event.currentTarget;
