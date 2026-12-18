@@ -39,7 +39,7 @@
   @media(max-width:560px){body{padding:24px 14px 40px}.card{padding:19px}}
 </style>
 <style>body{background:linear-gradient(135deg,#1d4ed8 0%,#7c3aed 48%,#0891b2 100%)!important;background-attachment:fixed!important;color:#fff!important}h1,h2{color:#fde68a!important}p{color:#eff6ff!important}.card{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.45)!important;box-shadow:0 18px 45px rgba(15,23,42,.35);backdrop-filter:blur(10px)}a{color:#fef08a!important}.button{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#111827!important;box-shadow:0 8px 22px rgba(245,158,11,.45)}.button.secondary{background:rgba(255,255,255,.92)!important;color:#1e3a8a!important}input,select{background:#fff!important;color:#111827!important;border:2px solid #7dd3fc!important}.status{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important}.note,.small,small{color:#e0f2fe!important}.field,.plan{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.4)!important}.label{color:#bae6fd!important}.code{background:rgba(255,255,255,.16)!important;color:#fef9c3!important;border-color:rgba(255,255,255,.45)!important}</style><script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script></head>
-<link rel="stylesheet" href="theme.css?v=5"><script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script></head><body>
+<link rel="stylesheet" href="theme.css?v=6"><script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script></head><body>
 <main>
   <h1>MSR 4096 Dashboard</h1>
   <p class="welcome" id="welcome">Your customer account.</p>
@@ -98,13 +98,13 @@
         <div class="plan">
           <strong>Company</strong>
           <div class="amount">$499/month</div>
-          <p>1–1,000 devices</p>
+          <p>40,000 devices</p>
           <a class="button" href="signup.html">Buy / Upgrade</a>
         </div>
         <div class="plan">
           <strong>Enterprise</strong>
           <div class="amount">From $4,999/month</div>
-          <p>1,001–unlimited devices</p>
+          <p>Unlimited devices</p>
           <a class="button" href="signup.html">Buy / Upgrade</a>
         </div>
       </div>
@@ -138,9 +138,9 @@ const SESSION_KEY = "msr4096Session";
 const DEVICE_KEY = "msr4096DeviceSecret";
 const PLAN_LABELS = {
   free: "Free",
-  personal: "Personal — 1 device",
-  company: "Company — 1–1,000 devices",
-  enterprise: "Enterprise — 1,001–unlimited devices"
+  personal: "Personal — 1 phone, 1 laptop, 1 tablet, 1 desktop",
+  company: "Company — 40,000 devices devices",
+  enterprise: "Enterprise — Unlimited devices devices"
 };
 let signOutDeviceId = "";
 let signOutCredentialId = "";
