@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>MSR 4096 — NFC</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:sans-serif;max-width:480px;margin:24px auto;padding:0 16px}
+label{display:block;margin:14px 0}input,select{width:100%;padding:12px;font-size:16px;box-sizing:border-box}
+button{width:100%;padding:16px;font-size:18px;margin:8px 0;border-radius:10px}
+#code{font-size:44px;letter-spacing:6px;text-align:center;font-weight:bold;margin:20px 0}</style></head><body>
+<h1>🔐 MSR 4096 — NFC Card</h1>
+<p>Tap the NFC card on the back of the phone to generate a live code. The secret is stored on the card (first time: <b>Write secret to card</b>). Web NFC works only in Android Chrome.</p>
+
+<label>Human secret (secret_b64, from human_token_1.json)
+<input id="secret" type="password" autocomplete="off" placeholder="paste here, stays only on this phone"></label>
+<label>Action
+<select id="action"><option value="lock">lock</option><option value="unlock" selected>unlock</option></select></label>
+<label>Challenge (the hex value from the lock/unlock command)
+<input id="challenge" autocomplete="off" placeholder="32 hex characters"></label>
+<label>Window
+<select id="window"><option value="60" selected>60 seconds (personal)</option><option value="30">30 seconds (enterprise)</option></select></label>
+<div id="code" aria-live="polite">--------</div>
+<p id="expiry"></p><p id="status" aria-live="polite"></p>
+
+<button id="write">1. Write secret to card (first time)</button>
+<button id="go">2. Tap card to generate code</button>
+<script src="human-common.js"></script>
+<script>
+"use strict";
+function needNfc() {
+  if (!("NDEFReader" in window))
+    throw new Error("Web NFC not found — Android Chrome required, turn NFC on");
+  return new NDEFReader();
+}
+document.getElementById("write").onclick = async () => {
+  try {
+    const secret = document.getElementById("secret").value.trim();
+    if (!secret) throw new Error("Paste the secret first");
+    MSRHuman.setStatus("Tap the card on the back of the phone…");
+    await needNfc().write({ records: [{ recordType: "text",
+      data: "msr-4096:" + secret }] });
+    MSRHuman.setStatus("Secret written to card.");
+  } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+};
+document.getElementById("go").onclick = async () => {
+  try {
+    const reader = needNfc();
+    MSRHuman.setStatus("Tap the card on the back of the phone…");
+    await reader.scan();
+    reader.onreading = async (event) => {
+      try {
+        for (const rec of event.message.records) {
+          if (rec.recordType !== "text") continue;
+          const text = new TextDecoder().decode(rec.data);
+          if (!text.startsWith("msr-4096:")) continue;
+          document.getElementById("secret").value = text.slice(9);
+          await MSRHuman.showCode();
+          MSRHuman.setStatus("Card read, code is ready.");
+          return;
+        }
+        MSRHuman.setStatus("No MSR 4096 secret found on card", true);
+      } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+    };
+    reader.onreadingerror = () =>
+      MSRHuman.setStatus("Card could not be read, tap again", true);
+  } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+};
+</script></body></html>

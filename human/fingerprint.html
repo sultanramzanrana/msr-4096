@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>MSR 4096 — Fingerprint</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:sans-serif;max-width:480px;margin:24px auto;padding:0 16px}
+label{display:block;margin:14px 0}input,select{width:100%;padding:12px;font-size:16px;box-sizing:border-box}
+button{width:100%;padding:16px;font-size:18px;margin:8px 0;border-radius:10px}
+#code{font-size:44px;letter-spacing:6px;text-align:center;font-weight:bold;margin:20px 0}</style></head><body>
+<h1>🔐 MSR 4096 — Fingerprint</h1>
+<p>The live code is created only after your fingerprint is verified. First time: paste the secret and press <b>Create passkey</b>. Each time: paste the challenge and press <b>Generate code with fingerprint</b>.</p>
+
+<label>Human secret (secret_b64, from human_token_1.json)
+<input id="secret" type="password" autocomplete="off" placeholder="paste here, stays only on this phone"></label>
+<label>Action
+<select id="action"><option value="lock">lock</option><option value="unlock" selected>unlock</option></select></label>
+<label>Challenge (the hex value from the lock/unlock command)
+<input id="challenge" autocomplete="off" placeholder="32 hex characters"></label>
+<label>Window
+<select id="window"><option value="60" selected>60 seconds (personal)</option><option value="30">30 seconds (enterprise)</option></select></label>
+<div id="code" aria-live="polite">--------</div>
+<p id="expiry"></p><p id="status" aria-live="polite"></p>
+
+<button id="enroll">1. Create passkey (first time)</button>
+<button id="go">2. Generate code with fingerprint</button>
+<script src="human-common.js"></script>
+<script>
+"use strict";
+const STORE = "msr-4096-fingerprint";
+MSRHuman.loadSecretLocally(STORE + "-secret");
+function rpId() { return location.hostname; }
+document.getElementById("enroll").onclick = async () => {
+  try {
+    if (!window.PublicKeyCredential) throw new Error("WebAuthn is not available in this browser — use Android Chrome");
+    MSRHuman.saveSecretLocally(STORE + "-secret");
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: "MSR 4096", id: rpId() },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)),
+               name: "sultan", displayName: "Sultan" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform",
+        userVerification: "required", residentKey: "preferred" },
+      timeout: 60000,
+    } });
+    localStorage.setItem(STORE + "-cred",
+      MSRHuman.bytesToB64(new Uint8Array(cred.rawId)));
+    MSRHuman.setStatus("Passkey created. Now generate a code with your fingerprint.");
+  } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+};
+document.getElementById("go").onclick = async () => {
+  try {
+    const credB64 = localStorage.getItem(STORE + "-cred");
+    if (!credB64) throw new Error("Create a passkey first");
+    await navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rpId: rpId(), userVerification: "required", timeout: 60000,
+      allowCredentials: [{ type: "public-key",
+        id: MSRHuman.b64ToBytes(credB64), transports: ["internal"] }],
+    } });
+    // Fingerprint verified by the phone. Only now make the live code.
+    MSRHuman.saveSecretLocally(STORE + "-secret");
+    await MSRHuman.showCode();
+    MSRHuman.setStatus("Fingerprint verified, code is ready.");
+  } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+};
+</script></body></html>
