@@ -1,5 +1,5 @@
 // MSR 4096 human part — shared live presence-code logic.
-"use strict";
+"use strict"; const el = id => document.getElementById(id) || document.createElement("input");
 const MSRHuman = (() => {
   const enc = new TextEncoder();
   function b64ToBytes(b64) {
@@ -35,35 +35,35 @@ const MSRHuman = (() => {
   }
   // Reads the common form fields present on every page.
   function readForm() {
-    const secretB64 = document.getElementById("secret").value.trim();
+    const secretB64 = el("secret").value.trim();
     if (!secretB64) throw new Error("Paste the human secret (secret_b64) first");
     return {
       secret: b64ToBytes(secretB64),
-      action: document.getElementById("action").value,
-      challenge: document.getElementById("challenge").value.trim(),
-      windowSeconds: parseInt(document.getElementById("window").value, 10),
+      action: el("action").value,
+      challenge: el("challenge").value.trim(),
+      windowSeconds: parseInt(el("window").value, 10),
     };
   }
   async function showCode() {
     const f = readForm();
     const code = await presenceCode(f.secret, f.action, f.challenge, f.windowSeconds);
-    document.getElementById("code").textContent = code;
-    document.getElementById("expiry").textContent =
+    el("code").textContent = code;
+    el("expiry").textContent =
       `This code expires in ${secondsLeft(f.windowSeconds)} seconds`;
     return code;
   }
   function setStatus(msg, isError) {
-    const el = document.getElementById("status");
+    const el = el("status");
     el.textContent = msg;
     el.style.color = isError ? "#c0392b" : "#1e8449";
   }
   function saveSecretLocally(key) {
-    const v = document.getElementById("secret").value.trim();
+    const v = el("secret").value.trim();
     if (v) localStorage.setItem(key, v);
   }
   function loadSecretLocally(key) {
     const v = localStorage.getItem(key);
-    if (v) document.getElementById("secret").value = v;
+    if (v) el("secret").value = v;
   }
   return { b64ToBytes, bytesToB64, hexToBytes, presenceCode, secondsLeft,
            readForm, showCode, setStatus, saveSecretLocally, loadSecretLocally };
