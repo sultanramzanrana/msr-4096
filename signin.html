@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sign In — MSR 4096</title>
-<meta name="description" content="Sign in to MSR 4096 with your email, your one-time code and live human verification by fingerprint, NFC card or this device.">
+<meta name="description" content="Sign in to MSR 4096. Use your one-time code for your first sign in, then sign in with your added device and fingerprint.">
 <meta name="robots" content="noindex,nofollow">
 <style>
   *{box-sizing:border-box}
@@ -17,37 +17,47 @@
   input{width:100%;padding:13px;border-radius:10px;border:1px solid #33427f;background:#16204a;color:#fff;font-size:16px}
   button{margin-top:14px;width:100%;padding:15px;border:0;border-radius:10px;background:#f5c542;color:#111;font-weight:800;font-size:16px;cursor:pointer}
   button.secondary{background:#26336e;color:#fff}
+  button.done{background:#14532d;color:#fff}
   button:disabled{opacity:.45;cursor:not-allowed}
-  .methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-  .methods button{margin-top:0}
-  #verifyStatus,#out{margin-top:18px;background:#16204a;padding:16px;border-radius:12px;display:none;overflow-wrap:anywhere;line-height:1.6}
-  #verifyStatus.ok{border:1px solid #2ecc71}
+  .modes,.methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .modes button,.methods button{margin-top:0}
+  .modes button.active{background:#f5c542;color:#111}
+  #status,#out{margin-top:18px;background:#16204a;padding:16px;border-radius:12px;display:none;overflow-wrap:anywhere;line-height:1.6}
+  #status.ok{border:1px solid #2ecc71}
   a{color:#f5c542}
   .step{color:#f5c542;font-weight:800}
+  .hidden{display:none!important}
 </style>
 </head>
 <body>
 <main>
   <h1>Sign In — MSR 4096</h1>
-  <p>MSR 4096 needs a live human. Enter your email and one-time code, then verify with your fingerprint, NFC card or this device.</p>
+  <p id="intro">Your one-time code works for your first sign in only. After that, sign in with your added device and fingerprint.</p>
+
+  <div class="modes" role="group" aria-label="Sign in type">
+    <button id="modeFirst" class="secondary" type="button">First sign in<br>One-time code</button>
+    <button id="modeReturning" class="secondary" type="button">Returning sign in<br>Device + fingerprint</button>
+  </div>
 
   <h2><span class="step">Step 1.</span> Your details</h2>
   <label for="email">Email</label>
   <input id="email" type="email" autocomplete="email">
-  <label for="code">One-time code</label>
-  <input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="MSR96-...">
-
-  <h2><span class="step">Step 2.</span> Live human verification</h2>
-  <p>Choose one method and complete it now. Sign in stays locked until verification passes.</p>
-  <div class="methods">
-    <button id="verifyFingerprint" class="secondary" type="button">👆 Fingerprint</button>
-    <button id="verifyNfc" class="secondary" type="button">💳 NFC card</button>
-    <button id="verifyDevice" class="secondary" type="button">📱 This device</button>
+  <div id="codeField">
+    <label for="code">One-time code</label>
+    <input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="MSR96-...">
+    <p>This code can be used one time only. After this sign in, it will stop working.</p>
   </div>
-  <div id="verifyStatus" aria-live="polite"></div>
+
+  <h2><span class="step">Step 2.</span> Confirm device and fingerprint</h2>
+  <p>Both are required every time you sign in.</p>
+  <div class="methods">
+    <button id="confirmDevice" class="secondary" type="button">📱 Confirm this device</button>
+    <button id="confirmFingerprint" class="secondary" type="button">👆 Confirm fingerprint</button>
+  </div>
+  <div id="status" aria-live="polite"></div>
 
   <h2><span class="step">Step 3.</span> Sign in</h2>
-  <button id="go" type="button" disabled>Verify first, then sign in</button>
+  <button id="go" type="button" disabled>Confirm device and fingerprint first</button>
   <div id="out" aria-live="polite"></div>
 
   <p>New to MSR 4096? <a href="signup.html">Sign up free</a></p>
@@ -57,38 +67,73 @@
 <script>
 "use strict";
 const STORAGE_KEY = "msr4096Customer";
+const SESSION_KEY = "msr4096Session";
 const DEVICE_KEY = "msr4096DeviceSecret";
-let verification = null;
+const API = "https://msr-4096.sultanramzanrana.workers.dev";
+let mode = "first";
+let deviceId = "";
+let credentialId = "";
 
-const statusBox = document.getElementById("verifyStatus");
+const statusBox = document.getElementById("status");
+const out = document.getElementById("out");
 const goButton = document.getElementById("go");
+const deviceButton = document.getElementById("confirmDevice");
+const fingerprintButton = document.getElementById("confirmFingerprint");
+const emailInput = document.getElementById("email");
+const codeInput = document.getElementById("code");
 
+function readCustomer() {
+  try {
+    const customer = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    return customer && typeof customer === "object" ? customer : null;
+  } catch (error) {
+    return null;
+  }
+}
+function savedFor(email) {
+  const customer = readCustomer();
+  return customer && customer.email &&
+    customer.email.toLowerCase() === email.toLowerCase() ? customer : null;
+}
 function showStatus(message, ok) {
   statusBox.style.display = "block";
   statusBox.textContent = message;
   statusBox.classList.toggle("ok", !!ok);
 }
-function setVerified(method, proof) {
-  verification = {
-    method,
-    proof: proof || "",
-    verifiedAt: new Date().toISOString()
-  };
-  const labels = {fingerprint: "Fingerprint", nfc: "NFC card", device: "This device"};
-  showStatus("✅ Human verified by " + labels[method] + ". Now sign in below.", true);
-  goButton.disabled = false;
-  goButton.textContent = "Sign in and open my dashboard";
+function refresh() {
+  const ready = Boolean(deviceId && credentialId);
+  goButton.disabled = !ready;
+  goButton.textContent = ready
+    ? "Sign in and open my dashboard"
+    : "Confirm device and fingerprint first";
+  if (ready) showStatus("✅ Device and fingerprint confirmed. Now sign in below.", true);
 }
-function resetVerification(message) {
-  if (!verification) return;
-  verification = null;
-  goButton.disabled = true;
-  goButton.textContent = "Verify first, then sign in";
-  showStatus(message, false);
+function resetConfirmed(message) {
+  deviceId = "";
+  credentialId = "";
+  deviceButton.classList.remove("done");
+  deviceButton.textContent = "📱 Confirm this device";
+  fingerprintButton.classList.remove("done");
+  fingerprintButton.textContent = "👆 Confirm fingerprint";
+  refresh();
+  if (message) showStatus(message, false);
 }
-// Verification is for the email entered above; changing it means verifying again.
-document.getElementById("email").addEventListener("input", () => {
-  resetVerification("Email changed. Please complete human verification again.");
+function setMode(nextMode) {
+  mode = nextMode;
+  document.getElementById("modeFirst").classList.toggle("active", mode === "first");
+  document.getElementById("modeReturning").classList.toggle("active", mode === "returning");
+  document.getElementById("codeField").classList.toggle("hidden", mode !== "first");
+  document.getElementById("intro").textContent = mode === "first"
+    ? "Use the one-time code from your dashboard for this first sign in. It will not work again after this."
+    : "No code is needed now. Sign in with the device and fingerprint you added at signup.";
+  resetConfirmed("");
+}
+document.getElementById("modeFirst").onclick = () => setMode("first");
+document.getElementById("modeReturning").onclick = () => setMode("returning");
+emailInput.addEventListener("input", () => {
+  if (deviceId || credentialId) {
+    resetConfirmed("Email changed. Please confirm this device and your fingerprint again.");
+  }
 });
 
 function randomBytes(length) {
@@ -99,146 +144,242 @@ function bytesToBase64Url(bytes) {
   bytes.forEach((b) => { binary += String.fromCharCode(b); });
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+function base64UrlToBytes(text) {
+  const base64 = text.replace(/-/g, "+").replace(/_/g, "/") +
+    "=".repeat((4 - text.length % 4) % 4);
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+async function hashText(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
 
-// Fingerprint / Face ID via WebAuthn (platform authenticator).
-document.getElementById("verifyFingerprint").onclick = async () => {
-  const email = document.getElementById("email").value.trim();
+deviceButton.onclick = async () => {
+  const email = emailInput.value.trim();
   if (!email.includes("@")) {
-    showStatus("Enter a valid email first, then tap Fingerprint.", false);
+    showStatus("Enter a valid email first, then confirm this device.", false);
     return;
   }
-  if (!window.PublicKeyCredential || !navigator.credentials) {
-    showStatus("Fingerprint is not available in this browser. Use NFC card or This device instead.", false);
-    return;
-  }
-  try {
-    showStatus("Touch your fingerprint sensor or confirm with Face ID / screen lock...", false);
-    const credential = await navigator.credentials.create({
-      publicKey: {
-        challenge: randomBytes(32),
-        rp: {name: "MSR 4096", id: location.hostname},
-        user: {
-          id: randomBytes(16),
-          name: email,
-          displayName: email
-        },
-        pubKeyCredParams: [
-          {type: "public-key", alg: -7},
-          {type: "public-key", alg: -257}
-        ],
-        authenticatorSelection: {
-          authenticatorAttachment: "platform",
-          userVerification: "required",
-          residentKey: "preferred"
-        },
-        timeout: 60000,
-        attestation: "none"
-      }
-    });
-    if (!credential) throw new Error("No credential returned.");
-    setVerified("fingerprint", credential.id || bytesToBase64Url(new Uint8Array(credential.rawId)));
-  } catch (error) {
-    showStatus("Fingerprint verification did not complete: " + error.message +
-      " Try again, or use NFC card / This device.", false);
-  }
-};
-
-// NFC card via Web NFC (Android Chrome).
-document.getElementById("verifyNfc").onclick = async () => {
-  if (!("NDEFReader" in window)) {
-    showStatus("NFC is not available in this browser. Use Fingerprint or This device instead.", false);
-    return;
-  }
-  try {
-    showStatus("Hold your NFC card or tag near the back of your phone...", false);
-    const reader = new NDEFReader();
-    await reader.scan();
-    reader.onreadingerror = () => {
-      showStatus("NFC card could not be read. Hold it steady and try again.", false);
-    };
-    reader.onreading = (event) => {
-      setVerified("nfc", event.serialNumber || "nfc-tag");
-    };
-  } catch (error) {
-    showStatus("NFC verification did not complete: " + error.message +
-      " Try Fingerprint or This device.", false);
-  }
-};
-
-// This device: use the device secret held only in this browser.
-document.getElementById("verifyDevice").onclick = async () => {
   try {
     let secret = localStorage.getItem(DEVICE_KEY);
     if (!secret) {
+      if (mode === "returning") {
+        showStatus("This device was not added for this account. Use the device you added at signup.", false);
+        return;
+      }
       secret = bytesToBase64Url(randomBytes(32));
       localStorage.setItem(DEVICE_KEY, secret);
     }
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
-    setVerified("device", bytesToBase64Url(new Uint8Array(digest)));
+    const currentDeviceId = await hashText(secret);
+    const saved = savedFor(email);
+    if (saved && saved.deviceId && saved.deviceId !== currentDeviceId) {
+      showStatus("This is not the device added for this account. Use your added device.", false);
+      return;
+    }
+    deviceId = currentDeviceId;
+    deviceButton.classList.add("done");
+    deviceButton.textContent = "✅ Device confirmed";
+    showStatus("✅ This device is confirmed. Now confirm your fingerprint.", true);
+    refresh();
   } catch (error) {
-    showStatus("Device verification failed: " + error.message, false);
+    showStatus("Device confirmation failed: " + error.message, false);
   }
 };
 
+fingerprintButton.onclick = async () => {
+  const email = emailInput.value.trim();
+  if (!email.includes("@")) {
+    showStatus("Enter a valid email first, then confirm your fingerprint.", false);
+    return;
+  }
+  if (!window.PublicKeyCredential || !navigator.credentials) {
+    showStatus("Fingerprint is not available in this browser. Open this page on your added device.", false);
+    return;
+  }
+  const saved = savedFor(email);
+  try {
+    showStatus("Touch your fingerprint sensor or confirm with Face ID / screen lock...", false);
+    let credential;
+    if (saved && saved.credentialId) {
+      credential = await navigator.credentials.get({
+        publicKey: {
+          challenge: randomBytes(32),
+          rpId: location.hostname,
+          allowCredentials: [{
+            type: "public-key",
+            id: base64UrlToBytes(saved.credentialId),
+            transports: ["internal"]
+          }],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+    } else if (mode === "returning") {
+      showStatus("No fingerprint is added for this account on this device. Use your added device, or use your one-time code for a first sign in.", false);
+      return;
+    } else {
+      credential = await navigator.credentials.create({
+        publicKey: {
+          challenge: randomBytes(32),
+          rp: {name: "MSR 4096", id: location.hostname},
+          user: {id: randomBytes(16), name: email, displayName: email},
+          pubKeyCredParams: [
+            {type: "public-key", alg: -7},
+            {type: "public-key", alg: -257}
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: "platform",
+            userVerification: "required",
+            residentKey: "preferred"
+          },
+          timeout: 60000,
+          attestation: "none"
+        }
+      });
+    }
+    if (!credential) throw new Error("No fingerprint was returned.");
+    credentialId = credential.id || bytesToBase64Url(new Uint8Array(credential.rawId));
+    if (saved && saved.credentialId && saved.credentialId !== credentialId) {
+      credentialId = "";
+      showStatus("This fingerprint is not the fingerprint added for this account.", false);
+      return;
+    }
+    fingerprintButton.classList.add("done");
+    fingerprintButton.textContent = "✅ Fingerprint confirmed";
+    showStatus("✅ Fingerprint confirmed. Now confirm this device if you have not confirmed it yet.", true);
+    refresh();
+  } catch (error) {
+    showStatus("Fingerprint confirmation did not complete: " + error.message + " Please try again.", false);
+  }
+};
+
+function finishSignIn(email, data, usedCode) {
+  const saved = savedFor(email) || {};
+  const now = new Date().toISOString();
+  const customer = Object.assign({}, saved, {
+    name: data.name || saved.name || "",
+    email: data.email || email,
+    plan: data.tier || data.plan || saved.plan || "free",
+    tier: data.tier || data.plan || saved.tier || saved.plan || "free",
+    recoveryPhrase: data.recovery_phrase || data.recoveryPhrase || saved.recoveryPhrase || "",
+    deviceId: saved.deviceId || deviceId,
+    credentialId: saved.credentialId || credentialId,
+    verificationMethod: "device+fingerprint",
+    signedInAt: now
+  });
+  if (usedCode) {
+    customer.oneTimeCodeUsed = true;
+    customer.oneTimeCodeUsedAt = now;
+    delete customer.code;
+  }
+  if (!customer.signedUpAt) customer.signedUpAt = now;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(customer));
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+    email: customer.email, signedInAt: now,
+    method: usedCode ? "one-time-code+device+fingerprint" : "device+fingerprint"
+  }));
+  out.textContent = "Welcome back" + (customer.name ? ", " + customer.name : "") +
+    ". Opening your dashboard...";
+  location.href = "dashboard.html";
+}
+
 goButton.onclick = async () => {
-  const email = document.getElementById("email").value.trim();
-  const code = document.getElementById("code").value.trim();
-  const out = document.getElementById("out");
+  const email = emailInput.value.trim();
+  const code = codeInput.value.trim();
   out.style.display = "block";
   if (!email.includes("@")) {
     out.textContent = "Please enter a valid email.";
     return;
   }
-  if (!code) {
-    out.textContent = "Please enter your one-time code.";
+  if (!deviceId || !credentialId) {
+    out.textContent = "Confirm this device and your fingerprint first.";
     return;
   }
-  if (!verification) {
-    out.textContent = "Complete fingerprint, NFC or device verification first.";
+  const saved = savedFor(email);
+  if (mode === "first") {
+    if (!code) {
+      out.textContent = "Please enter your one-time code.";
+      return;
+    }
+    if (saved && saved.oneTimeCodeUsed) {
+      out.textContent = "Your one-time code has already been used. Use Returning sign in with your device and fingerprint.";
+      setMode("returning");
+      return;
+    }
+  } else if (!saved || !saved.deviceId || !saved.credentialId) {
+    out.textContent = "This account is not added on this device. Use your one-time code for a first sign in on this device.";
     return;
   }
+
   goButton.disabled = true;
   out.textContent = "Signing you in...";
   try {
-    const res = await fetch("https://msr-4096.sultanramzanrana.workers.dev/verify", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        email, code,
-        verificationMethod: verification.method,
-        verificationProof: verification.proof,
-        verifiedAt: verification.verifiedAt
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.verified === false) {
-      throw new Error(data.error || "Sign in failed. Check your email and one-time code, then try again.");
+    if (mode === "first") {
+      const res = await fetch(API + "/verify", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          email, code,
+          device_id: deviceId,
+          credential_id: credentialId,
+          verificationMethod: "device+fingerprint",
+          verificationProof: credentialId,
+          verifiedAt: new Date().toISOString()
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.verified === false) {
+        throw new Error(data.error || "Sign in failed. Check your email and one-time code, then try again.");
+      }
+      finishSignIn(email, data, true);
+      return;
     }
-    // Keep any details already saved for this customer on this browser.
-    let existing = {};
+
+    // Returning sign in: the added device secret and fingerprint have both
+    // been confirmed above. Ask the server too when it supports this route.
+    let data = {};
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (saved && saved.email === email) existing = saved;
-    } catch (error) { /* start fresh below */ }
-    const customer = Object.assign({}, existing, {
-      name: data.name || existing.name || "",
-      email: data.email || email,
-      plan: data.tier || data.plan || existing.plan || "free",
-      tier: data.tier || data.plan || existing.tier || existing.plan || "free",
-      code,
-      verificationMethod: verification.method,
-      verifiedAt: verification.verifiedAt,
-      signedInAt: new Date().toISOString()
-    });
-    if (!customer.signedUpAt) customer.signedUpAt = customer.signedInAt;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(customer));
-    out.textContent = "Welcome back. Opening your dashboard...";
-    location.href = "dashboard.html";
+      const res = await fetch(API + "/device-login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          email,
+          device_id: deviceId,
+          credential_id: credentialId,
+          verificationMethod: "device+fingerprint",
+          verifiedAt: new Date().toISOString()
+        })
+      });
+      data = await res.json().catch(() => ({}));
+      if (!res.ok && res.status !== 404 && res.status !== 405) {
+        throw new Error(data.error || "Sign in failed. Please try again.");
+      }
+      if (res.status === 404 || res.status === 405) data = {};
+    } catch (error) {
+      if (error instanceof TypeError) {
+        data = {};
+      } else {
+        throw error;
+      }
+    }
+    finishSignIn(email, data, false);
   } catch (error) {
     out.textContent = "Sign in failed: " + error.message;
     goButton.disabled = false;
   }
 };
+
+// Start in the right mode for the account saved on this device.
+const savedCustomer = readCustomer();
+if (savedCustomer && savedCustomer.email) {
+  emailInput.value = savedCustomer.email;
+  setMode(savedCustomer.oneTimeCodeUsed ? "returning" : "first");
+} else {
+  setMode("first");
+}
 </script>
 </body>
 </html>

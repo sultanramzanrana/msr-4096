@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Customer Dashboard — MSR 4096</title>
-<meta name="description" content="Your MSR 4096 customer dashboard. View your account, save your one-time code, choose Personal, Company or Enterprise verification, and complete live human verification.">
+<meta name="description" content="Your MSR 4096 customer dashboard. See your one-time code, recovery phrase, added device and fingerprint, and pricing plans after sign in.">
 <meta name="robots" content="noindex,nofollow">
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1226;color:#fff;margin:0;padding:32px 18px 48px}
-  main{max-width:820px;margin:auto}
+  main{max-width:860px;margin:auto}
   h1{color:#f5c542;margin:0 0 8px;font-size:clamp(30px,6vw,44px)}
   h2{margin:0 0 14px;font-size:22px}
   p{line-height:1.65;color:#dbe4ff}
@@ -20,20 +20,20 @@
   .field{background:#0f1838;border-radius:12px;padding:16px;min-width:0}
   .label{display:block;color:#9fb0e8;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px}
   .value{font-size:18px;font-weight:700;overflow-wrap:anywhere}
-  .code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:clamp(20px,5vw,32px);font-weight:800;letter-spacing:.04em;color:#f5c542;overflow-wrap:anywhere;background:#0f1838;border:1px dashed #f5c542;border-radius:12px;padding:18px;text-align:center}
+  .secret{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:clamp(19px,4.5vw,30px);font-weight:800;letter-spacing:.03em;color:#f5c542;overflow-wrap:anywhere;background:#0f1838;border:1px dashed #f5c542;border-radius:12px;padding:18px;text-align:center;line-height:1.55}
   .warning{color:#ffe08a}
-  .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
-  .choice{display:block;background:#0f1838;border:2px solid #33427f;border-radius:14px;padding:18px;cursor:pointer}
-  .choice:has(input:checked){border-color:#f5c542;background:#1b2859}
-  .choice input{width:20px;height:20px;accent-color:#f5c542;vertical-align:-4px;margin-right:8px}
-  .choice strong{font-size:19px}
-  .choice span{display:block;color:#dbe4ff;line-height:1.55;margin-top:9px}
   .buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-  .button{display:block;text-align:center;text-decoration:none;background:#f5c542;color:#111;font-weight:800;font-size:17px;padding:16px 14px;border-radius:12px;border:0;cursor:pointer}
+  .button{display:block;text-align:center;text-decoration:none;background:#f5c542;color:#111;font-weight:800;font-size:17px;padding:16px 14px;border-radius:12px;border:0;cursor:pointer;width:100%}
   .button.secondary{background:#26336e;color:#fff}
-  .button.danger{background:transparent;color:#ffb4b4;border:1px solid #8b3a4a;width:100%}
-  .status{min-height:28px;color:#ffe08a;font-weight:700}
-  .steps{padding-left:24px;line-height:1.8;color:#dbe4ff}
+  .button.done{background:#14532d;color:#fff}
+  .button.danger{background:transparent;color:#ffb4b4;border:1px solid #8b3a4a}
+  .button:disabled{opacity:.45;cursor:not-allowed}
+  .status{min-height:28px;color:#ffe08a;font-weight:700;line-height:1.6}
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .plan{background:#0f1838;border:2px solid #33427f;border-radius:14px;padding:18px}
+  .plan strong{font-size:20px}
+  .plan .amount{color:#f5c542;font-size:26px;font-weight:800;margin:10px 0 4px}
+  .plan p{margin:6px 0 16px}
   .hidden{display:none!important}
   .small{font-size:14px;color:#9fb0e8}
   @media(max-width:560px){body{padding:24px 14px 40px}.card{padding:19px}}
@@ -42,13 +42,19 @@
 <body>
 <main>
   <h1>MSR 4096 Dashboard</h1>
-  <p class="welcome" id="welcome">Your customer account and human verification.</p>
+  <p class="welcome" id="welcome">Your customer account.</p>
 
   <section class="card hidden" id="emptyState">
-    <h2>No customer account found on this browser</h2>
-    <p>Sign up free first. After signup, this dashboard will show your name, email, plan, one-time code and human verification options.</p>
+    <h2>No customer account found on this device</h2>
+    <p>Sign up free first and add this device and your fingerprint. After signup, this dashboard will show your one-time code and recovery phrase.</p>
     <a class="button" href="signup.html">Sign up free</a>
     <p>Already have an account? <a href="signin.html">Sign in</a></p>
+  </section>
+
+  <section class="card hidden" id="lockedState">
+    <h2>Sign in to open your dashboard</h2>
+    <p id="lockedText">Confirm your added device and fingerprint to sign in.</p>
+    <a class="button" href="signin.html">Sign in with device and fingerprint</a>
   </section>
 
   <div id="dashboard" class="hidden">
@@ -59,176 +65,282 @@
         <div class="field"><span class="label">Email</span><span class="value" id="customerEmail">—</span></div>
         <div class="field"><span class="label">Plan</span><span class="value" id="customerPlan">—</span></div>
         <div class="field"><span class="label">Signed up</span><span class="value" id="customerDate">—</span></div>
-        <div class="field"><span class="label">Human verification</span><span class="value" id="customerVerification">—</span></div>
+        <div class="field"><span class="label">Device</span><span class="value" id="customerDevice">—</span></div>
+        <div class="field"><span class="label">Fingerprint</span><span class="value" id="customerFingerprint">—</span></div>
       </div>
     </section>
 
     <section class="card" aria-labelledby="codeTitle">
       <h2 id="codeTitle">Your one-time code</h2>
-      <div class="code" id="oneTimeCode">—</div>
-      <p class="warning"><strong>Save this code now.</strong> It works once only. Do not share it with anyone.</p>
-      <button class="button secondary" id="copyCode" type="button">Copy code</button>
-      <p class="status" id="copyStatus" aria-live="polite"></p>
+      <div class="secret" id="oneTimeCode">—</div>
+      <p class="warning" id="codeWarning"><strong>Save this code now.</strong> Use it one time only for your first sign in after you sign out. After that, sign in with your device and fingerprint only.</p>
+      <button class="button secondary" id="copyCode" type="button">Copy one-time code</button>
+      <p class="status" id="copyCodeStatus" aria-live="polite"></p>
     </section>
 
-    <section class="card" aria-labelledby="verifyTypeTitle">
-      <h2 id="verifyTypeTitle">Verify yourself as</h2>
-      <p>Choose who will be verified with MSR 4096.</p>
-      <div class="choices">
-        <label class="choice">
-          <input type="radio" name="verificationType" value="Personal">
+    <section class="card" aria-labelledby="phraseTitle">
+      <h2 id="phraseTitle">Your recovery phrase</h2>
+      <div class="secret" id="recoveryPhrase">—</div>
+      <p class="warning"><strong>Save this phrase somewhere safe and private.</strong> Do not share it with anyone. It is shown here after you sign in on your added device.</p>
+      <button class="button secondary" id="copyPhrase" type="button">Copy recovery phrase</button>
+      <p class="status" id="copyPhraseStatus" aria-live="polite"></p>
+    </section>
+
+    <section class="card" aria-labelledby="pricingTitle">
+      <h2 id="pricingTitle">Pricing and selling plans</h2>
+      <div class="plans">
+        <div class="plan">
           <strong>Personal</strong>
-          <span><b>1 device</b><br>For one Personal and Personal protection.</span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="verificationType" value="company">
+          <div class="amount">$49 one-time</div>
+          <p>1 device</p>
+          <a class="button" href="signup.html">Buy / Upgrade</a>
+        </div>
+        <div class="plan">
           <strong>Company</strong>
-          <span><b>1–1,000 devices</b><br>For a company, app, website or team.</span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="verificationType" value="enterprise">
+          <div class="amount">$499/month</div>
+          <p>1–1,000 devices</p>
+          <a class="button" href="signup.html">Buy / Upgrade</a>
+        </div>
+        <div class="plan">
           <strong>Enterprise</strong>
-          <span><b>1,001–unlimited devices</b><br>For banks and large organisations.</span>
-        </label>
+          <div class="amount">From $4,999/month</div>
+          <p>1,001–unlimited devices</p>
+          <a class="button" href="signup.html">Buy / Upgrade</a>
+        </div>
       </div>
-      <p class="status" id="typeStatus" aria-live="polite"></p>
     </section>
 
-    <section class="card" aria-labelledby="humanTitle">
-      <h2 id="humanTitle">Complete live human verification</h2>
-      <p>Choose one method. A live human must be present to complete verification.</p>
-      <div class="buttons">
-        <a class="button human-link" data-method="fingerprint" href="human/fingerprint.html">Fingerprint</a>
-        <a class="button human-link" data-method="nfc" href="human/nfc.html">NFC card</a>
-        <a class="button human-link" data-method="device" href="human/device.html">This device</a>
+    <section class="card" aria-labelledby="signOutTitle">
+      <h2 id="signOutTitle">Sign out</h2>
+      <p>Sign out with your added device and fingerprint. Your account, device and fingerprint stay added for your next sign in.</p>
+      <button class="button" id="startSignOut" type="button">Sign out</button>
+      <div id="signOutConfirm" class="hidden">
+        <p>Confirm both to sign out:</p>
+        <div class="buttons">
+          <button class="button secondary" id="confirmDevice" type="button">📱 Confirm this device</button>
+          <button class="button secondary" id="confirmFingerprint" type="button">👆 Confirm fingerprint</button>
+        </div>
+        <button class="button" id="finishSignOut" type="button" disabled>Confirm device and fingerprint first</button>
       </div>
-      <ol class="steps">
-        <li>Choose Personal, Company or Enterprise above.</li>
-        <li>Open Fingerprint, NFC card or This device.</li>
-        <li>Complete the live human check on that page.</li>
-      </ol>
+      <p class="status" id="signOutStatus" aria-live="polite"></p>
     </section>
 
     <section class="card">
-      <h2>Account on this browser</h2>
-      <p class="small">Your dashboard details are saved in this browser so you can return to them here. Removing them does not cancel your MSR 4096 account, but your one-time code will no longer be shown on this browser.</p>
-      <button class="button danger" id="removeCustomer" type="button">Remove dashboard details from this browser</button>
+      <h2>Account on this device</h2>
+      <p class="small">Removing your account from this device also removes your saved one-time code and recovery phrase from this device. Only do this after you have saved them somewhere safe.</p>
+      <button class="button danger" id="removeCustomer" type="button">Remove account from this device</button>
     </section>
   </div>
 
   <p><a href="index.html">MSR 4096 home</a> · <a href="signup.html">Sign up</a> · <a href="signin.html">Sign in</a></p>
-<section class="card"><h2>Pricing and selling plans</h2><p>After signup, choose a plan and upgrade when you need to verify more devices.</p><div class="choices"><div class="choice"><strong>Personal — $49 one-time</strong><span>Verify 1 device.</span><p><a class="button" href="signup.html">Buy / Upgrade Personal</a></p></div><div class="choice"><strong>Company — $499/month</strong><span>Verify 1-1000 devices.</span><p><a class="button" href="signup.html">Buy / Upgrade Company</a></p></div><div class="choice"><strong>Enterprise — from $4,999/month</strong><span>Verify 1001-unlimited devices.</span><p><a class="button" href="signup.html">Buy / Upgrade Enterprise</a></p></div></div></section><section class="card" id="recoveryPhraseCard"><h2>Your recovery phrase (12 words)</h2><p><strong id="recoveryPhraseText"></strong></p><p class="warning">Save this recovery phrase now and keep it safe. Anyone with these 12 words can recover your account.</p></section><p><button type="button" class="button danger" onclick="localStorage.clear();sessionStorage.clear();location.href='signin.html'">Sign out</button></p></main>
+</main>
 
 <script>
 "use strict";
 const STORAGE_KEY = "msr4096Customer";
+const SESSION_KEY = "msr4096Session";
+const DEVICE_KEY = "msr4096DeviceSecret";
 const PLAN_LABELS = {
   free: "Free",
-  Personal: "Personal — 1 device",
-  Personal: "Personal — 1 device",
+  personal: "Personal — 1 device",
   company: "Company — 1–1,000 devices",
   enterprise: "Enterprise — 1,001–unlimited devices"
 };
-const TYPE_LABELS = {
-  Personal: "Personal — 1 device",
-  company: "Company — 1–1,000 devices",
-  enterprise: "Enterprise — 1,001–unlimited devices"
-};
+let signOutDeviceId = "";
+let signOutCredentialId = "";
 
-function readCustomer() {
+function readJson(storage, key) {
   try {
-    const customer = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    return customer && typeof customer === "object" ? customer : null;
+    const value = JSON.parse(storage.getItem(key) || "null");
+    return value && typeof value === "object" ? value : null;
   } catch (error) {
     return null;
   }
 }
-
-function saveCustomer(customer) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(customer));
+function randomBytes(length) {
+  return crypto.getRandomValues(new Uint8Array(length));
+}
+function bytesToBase64Url(bytes) {
+  let binary = "";
+  bytes.forEach((b) => { binary += String.fromCharCode(b); });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function base64UrlToBytes(text) {
+  const base64 = text.replace(/-/g, "+").replace(/_/g, "/") +
+    "=".repeat((4 - text.length % 4) % 4);
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+async function hashText(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+async function copyText(text, status, label) {
+  if (!text) {
+    status.textContent = "No " + label + " is available to copy.";
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = label.charAt(0).toUpperCase() + label.slice(1) +
+      " copied. Save it somewhere safe.";
+  } catch (error) {
+    status.textContent = "Copy did not work in this browser. Please save the " +
+      label + " shown above.";
+  }
 }
 
-function planLabel(customer) {
-  const plan = String(customer.tier || customer.plan || "free").toLowerCase();
-  const label = PLAN_LABELS[plan] || plan;
-  if (customer.price_usd === 0 || plan === "free") return label + " — $0";
-  if (typeof customer.price_usd === "number") return label + " — $" + customer.price_usd.toLocaleString("en-US");
-  return label;
-}
+const customer = readJson(localStorage, STORAGE_KEY);
+const session = readJson(sessionStorage, SESSION_KEY);
+const signedIn = Boolean(customer && session && session.email &&
+  customer.email && session.email.toLowerCase() === customer.email.toLowerCase());
 
-function defaultVerificationType(customer) {
-  if (TYPE_LABELS[customer.verificationType]) return customer.verificationType;
-  const plan = String(customer.tier || customer.plan || "").toLowerCase();
-  if (plan === "company" || plan === "enterprise") return plan;
-  return "Personal";
-}
-
-const customer = readCustomer();
-if (!customer || (!customer.email && !customer.code)) {
+if (!customer || !customer.email) {
   document.getElementById("emptyState").classList.remove("hidden");
+} else if (!signedIn) {
+  document.getElementById("lockedState").classList.remove("hidden");
+  document.getElementById("lockedText").textContent = customer.oneTimeCodeUsed
+    ? "Welcome back" + (customer.name ? ", " + customer.name : "") +
+      ". Confirm your added device and fingerprint to sign in. No code is needed."
+    : "Welcome" + (customer.name ? ", " + customer.name : "") +
+      ". For your first sign in, use your one-time code and confirm your added device and fingerprint.";
 } else {
-  const dashboard = document.getElementById("dashboard");
-  dashboard.classList.remove("hidden");
-
+  document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("welcome").textContent =
     "Welcome, " + (customer.name || "customer") + ". Your MSR 4096 account is ready.";
   document.getElementById("customerName").textContent = customer.name || "—";
   document.getElementById("customerEmail").textContent = customer.email || "—";
-  document.getElementById("customerPlan").textContent = planLabel(customer);
+  const plan = String(customer.tier || customer.plan || "free").toLowerCase();
+  document.getElementById("customerPlan").textContent = PLAN_LABELS[plan] || plan;
   document.getElementById("customerDate").textContent = customer.signedUpAt
     ? new Date(customer.signedUpAt).toLocaleString()
     : "—";
-  const methodLabels = {fingerprint: "Fingerprint", nfc: "NFC card", device: "This device"};
-  document.getElementById("customerVerification").textContent = customer.verificationMethod
-    ? "✅ " + (methodLabels[customer.verificationMethod] || customer.verificationMethod) +
-      " · " + (TYPE_LABELS[customer.verificationType] || customer.verificationType || "")
-    : "Not verified yet — complete verification below";
-  document.getElementById("oneTimeCode").textContent =
-    customer.code || "Code was not returned. Please contact MSR 4096 support.";
+  document.getElementById("customerDevice").textContent = customer.deviceId
+    ? "✅ Added"
+    : "Not added yet";
+  document.getElementById("customerFingerprint").textContent = customer.credentialId
+    ? "✅ Added"
+    : "Not added yet";
 
-  const typeStatus = document.getElementById("typeStatus");
-  const radios = document.querySelectorAll('input[name="verificationType"]');
-
-  function updateVerificationType(type, announce) {
-    customer.verificationType = type;
-    saveCustomer(customer);
-    radios.forEach((radio) => { radio.checked = radio.value === type; });
-    document.querySelectorAll(".human-link").forEach((link) => {
-      link.href = "human/" + link.dataset.method + ".html?type=" + encodeURIComponent(type);
-    });
-    if (announce) {
-      typeStatus.textContent = "Selected: " + TYPE_LABELS[type] +
-        ". Now complete live human verification below.";
-    }
+  const codeBox = document.getElementById("oneTimeCode");
+  const copyCodeButton = document.getElementById("copyCode");
+  if (customer.oneTimeCodeUsed) {
+    codeBox.textContent = "One-time code used";
+    document.getElementById("codeWarning").textContent =
+      "Your one-time code has been used and will not work again. Sign in and sign out with your device and fingerprint only.";
+    copyCodeButton.classList.add("hidden");
+  } else {
+    codeBox.textContent = customer.code ||
+      "Code was not returned. Please sign up again or contact MSR 4096 support.";
+    copyCodeButton.addEventListener("click", () => copyText(
+      customer.code,
+      document.getElementById("copyCodeStatus"),
+      "one-time code"
+    ));
   }
 
-  radios.forEach((radio) => {
-    radio.addEventListener("change", () => updateVerificationType(radio.value, true));
-  });
-  updateVerificationType(defaultVerificationType(customer), false);
-  typeStatus.textContent = "Selected: " + TYPE_LABELS[customer.verificationType] +
-    ". Complete live human verification below.";
+  const phrase = customer.recoveryPhrase || customer.recovery_phrase || "";
+  document.getElementById("recoveryPhrase").textContent = phrase ||
+    "Recovery phrase is shown on the device where you signed up.";
+  document.getElementById("copyPhrase").addEventListener("click", () => copyText(
+    phrase,
+    document.getElementById("copyPhraseStatus"),
+    "recovery phrase"
+  ));
 
-  document.getElementById("copyCode").addEventListener("click", async () => {
-    const status = document.getElementById("copyStatus");
-    if (!customer.code) {
-      status.textContent = "No code is available to copy.";
+  const signOutStatus = document.getElementById("signOutStatus");
+  const finishSignOut = document.getElementById("finishSignOut");
+  function refreshSignOut() {
+    const ready = Boolean(signOutDeviceId && signOutCredentialId);
+    finishSignOut.disabled = !ready;
+    finishSignOut.textContent = ready
+      ? "Sign out now"
+      : "Confirm device and fingerprint first";
+    if (ready) {
+      signOutStatus.textContent = "✅ Device and fingerprint confirmed. You can sign out now.";
+    }
+  }
+  document.getElementById("startSignOut").addEventListener("click", () => {
+    document.getElementById("signOutConfirm").classList.remove("hidden");
+    signOutStatus.textContent = "Confirm this device and your fingerprint to sign out.";
+  });
+  document.getElementById("confirmDevice").addEventListener("click", async (event) => {
+    try {
+      const secret = localStorage.getItem(DEVICE_KEY);
+      if (!secret) throw new Error("This device is not added.");
+      const currentDeviceId = await hashText(secret);
+      if (customer.deviceId && customer.deviceId !== currentDeviceId) {
+        signOutStatus.textContent = "This is not the device added for this account.";
+        return;
+      }
+      signOutDeviceId = currentDeviceId;
+      event.currentTarget.classList.add("done");
+      event.currentTarget.textContent = "✅ Device confirmed";
+      signOutStatus.textContent = "✅ This device is confirmed. Now confirm your fingerprint.";
+      refreshSignOut();
+    } catch (error) {
+      signOutStatus.textContent = "Device confirmation failed: " + error.message;
+    }
+  });
+  document.getElementById("confirmFingerprint").addEventListener("click", async (event) => {
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+      signOutStatus.textContent = "Fingerprint is not available in this browser.";
+      return;
+    }
+    if (!customer.credentialId) {
+      signOutStatus.textContent = "No fingerprint is added for this account on this device.";
       return;
     }
     try {
-      await navigator.clipboard.writeText(customer.code);
-      status.textContent = "Code copied. Save it somewhere safe.";
+      signOutStatus.textContent =
+        "Touch your fingerprint sensor or confirm with Face ID / screen lock...";
+      const credential = await navigator.credentials.get({
+        publicKey: {
+          challenge: randomBytes(32),
+          rpId: location.hostname,
+          allowCredentials: [{
+            type: "public-key",
+            id: base64UrlToBytes(customer.credentialId),
+            transports: ["internal"]
+          }],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+      if (!credential) throw new Error("No fingerprint was returned.");
+      const currentCredentialId =
+        credential.id || bytesToBase64Url(new Uint8Array(credential.rawId));
+      if (currentCredentialId !== customer.credentialId) {
+        signOutStatus.textContent =
+          "This fingerprint is not the fingerprint added for this account.";
+        return;
+      }
+      signOutCredentialId = currentCredentialId;
+      event.currentTarget.classList.add("done");
+      event.currentTarget.textContent = "✅ Fingerprint confirmed";
+      signOutStatus.textContent =
+        "✅ Fingerprint confirmed. Now confirm this device if you have not confirmed it yet.";
+      refreshSignOut();
     } catch (error) {
-      status.textContent = "Copy did not work in this browser. Please save the code shown above.";
+      signOutStatus.textContent =
+        "Fingerprint confirmation did not complete: " + error.message + " Please try again.";
     }
+  });
+  finishSignOut.addEventListener("click", () => {
+    if (!signOutDeviceId || !signOutCredentialId) return;
+    sessionStorage.removeItem(SESSION_KEY);
+    location.href = "signin.html";
   });
 
   document.getElementById("removeCustomer").addEventListener("click", () => {
-    if (!confirm("Remove your dashboard details and one-time code from this browser?")) return;
+    if (!confirm("Remove your account, one-time code and recovery phrase from this device?")) return;
     localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
     location.href = "signup.html";
   });
 }
 </script>
-<script>(function(){var words='apple river stone tiger ocean eagle silver garden window bridge falcon marble sunset harbor crystal meadow thunder velvet copper willow amber breeze canyon dolphin ember forest glacier horizon ivory jungle kettle lemon magnet nectar orchard pebble quartz raven solar temple umbrella valley walnut yellow zephyr anchor beacon cactus desert echo feather granite honey island jasmine koala lagoon meteor nutmeg opal pioneer quiver rainbow saddle tornado urban violet waterfall xenon yogurt zinnia atlas birch comet delta elm fjord garnet helix iris juniper krill lotus mosaic nova onyx pearl quest ridge sierra topaz unity voyage wisp xylem yarrow zenith'.split(' ');var key='msr4096RecoveryPhrase';var phrase=localStorage.getItem(key);if(!phrase||phrase.split(' ').length!==12){var arr=new Uint32Array(12);crypto.getRandomValues(arr);phrase=Array.from(arr,function(n){return words[n%words.length];}).join(' ');localStorage.setItem(key,phrase);}var el=document.getElementById('recoveryPhraseText');if(el)el.textContent=phrase;})();</script></body>
+</body>
 </html>

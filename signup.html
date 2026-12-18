@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sign Up Free — MSR 4096</title>
-<meta name="description" content="Sign up free for MSR 4096 human-verified security. Choose Personal, Company or Enterprise, complete fingerprint, NFC or device verification, then create your account.">
+<meta name="description" content="Sign up free for MSR 4096. Add this device and your fingerprint, then receive your one-time code and recovery phrase on your dashboard.">
+<meta name="robots" content="noindex,nofollow">
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1226;color:#fff;margin:0;padding:40px 20px}
@@ -13,19 +14,15 @@
   h2{font-size:20px;margin:28px 0 8px}
   p{line-height:1.65;color:#dbe4ff}
   label{display:block;margin:16px 0 6px;font-weight:700}
-  input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #33427f;background:#16204a;color:#fff;font-size:16px}
+  input{width:100%;padding:13px;border-radius:10px;border:1px solid #33427f;background:#16204a;color:#fff;font-size:16px}
   button{margin-top:14px;width:100%;padding:15px;border:0;border-radius:10px;background:#f5c542;color:#111;font-weight:800;font-size:16px;cursor:pointer}
   button.secondary{background:#26336e;color:#fff}
+  button.done{background:#14532d;color:#fff}
   button:disabled{opacity:.45;cursor:not-allowed}
-  .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px}
-  .choice{display:block;background:#16204a;border:2px solid #33427f;border-radius:14px;padding:16px;cursor:pointer;margin:0}
-  .choice:has(input:checked){border-color:#f5c542;background:#1b2859}
-  .choice input{width:20px;height:20px;accent-color:#f5c542;vertical-align:-4px;margin-right:8px}
-  .choice span{display:block;color:#dbe4ff;line-height:1.55;margin-top:8px;font-weight:400}
-  .methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
   .methods button{margin-top:0}
-  #verifyStatus,#out{margin-top:18px;background:#16204a;padding:16px;border-radius:12px;display:none;overflow-wrap:anywhere;line-height:1.6}
-  #verifyStatus.ok{border:1px solid #2ecc71}
+  #status,#out{margin-top:18px;background:#16204a;padding:16px;border-radius:12px;display:none;overflow-wrap:anywhere;line-height:1.6}
+  #status.ok{border:1px solid #2ecc71}
   a{color:#f5c542}
   .step{color:#f5c542;font-weight:800}
 </style>
@@ -33,96 +30,73 @@
 <body>
 <main>
   <h1>Sign Up Free — MSR 4096</h1>
-  <p>MSR 4096 needs a live human. First choose who you are, then verify with your fingerprint, NFC card or this device. Your account is created only after human verification.</p>
+  <p>Add this device and your fingerprint first. After signup, your dashboard will show your <strong>one-time code</strong> and your <strong>recovery phrase</strong>. The code signs you in one time only. After that, sign in and sign out with this device and your fingerprint.</p>
 
   <h2><span class="step">Step 1.</span> Your details</h2>
   <label for="name">Name</label>
   <input id="name" autocomplete="name">
   <label for="email">Email</label>
   <input id="email" type="email" autocomplete="email">
-  <input id="tier" type="hidden" value="free">
-  
-    
-    
-    
-    
-  
 
-  <h2><span class="step">Step 2.</span> Verify yourself as</h2>
-  <div class="choices">
-    <label class="choice"><input type="radio" name="verificationType" value="person" checked><strong>Personal</strong><span><b>1 human</b><br>For one person.</span></label>
-    <label class="choice"><input type="radio" name="verificationType" value="company"><strong>Company</strong><span><b>1–1,000 humans</b><br>For a company or team.</span></label>
-    <label class="choice"><input type="radio" name="verificationType" value="enterprise"><strong>Enterprise</strong><span><b>1,001–unlimited humans</b><br>For banks and large organisations.</span></label>
-  </div>
-
-  <h2><span class="step">Step 3.</span> Live human verification</h2>
-  <p>Choose one method and complete it now. Signup stays locked until verification passes.</p>
+  <h2><span class="step">Step 2.</span> Add this device and fingerprint</h2>
+  <p>Both are required. Signup stays locked until this device and your fingerprint are added.</p>
   <div class="methods">
-    <button id="verifyFingerprint" class="secondary" type="button">👆 Fingerprint</button>
-    <button id="verifyNfc" class="secondary" type="button">💳 NFC card</button>
-    <button id="verifyDevice" class="secondary" type="button">📱 This device</button>
+    <button id="addDevice" class="secondary" type="button">📱 Add this device</button>
+    <button id="addFingerprint" class="secondary" type="button">👆 Add fingerprint</button>
   </div>
-  <div id="verifyStatus" aria-live="polite"></div>
+  <div id="status" aria-live="polite"></div>
 
-  <h2><span class="step">Step 4.</span> Create account</h2>
-  <button id="go" type="button" disabled>Verify first, then sign up</button>
+  <h2><span class="step">Step 3.</span> Create free account</h2>
+  <button id="go" type="button" disabled>Add device and fingerprint first</button>
   <div id="out" aria-live="polite"></div>
 
   <p>Already have an account? <a href="signin.html">Sign in</a></p>
-  <p>Already signed up on this browser? <a href="dashboard.html">Open your dashboard</a></p>
   <p><a href="index.html">MSR 4096 home</a></p>
 </main>
 
 <script>
 "use strict";
 const STORAGE_KEY = "msr4096Customer";
+const SESSION_KEY = "msr4096Session";
 const DEVICE_KEY = "msr4096DeviceSecret";
-let verification = null;
+const API = "https://msr-4096.sultanramzanrana.workers.dev";
+let deviceId = "";
+let credentialId = "";
 
-const statusBox = document.getElementById("verifyStatus");
+const statusBox = document.getElementById("status");
 const goButton = document.getElementById("go");
+const deviceButton = document.getElementById("addDevice");
+const fingerprintButton = document.getElementById("addFingerprint");
 
-function selectedType() {
-  return document.querySelector('input[name="verificationType"]:checked').value;
-}
 function showStatus(message, ok) {
   statusBox.style.display = "block";
   statusBox.textContent = message;
   statusBox.classList.toggle("ok", !!ok);
 }
-function setVerified(method, proof) {
-  verification = {
-    type: selectedType(),
-    method,
-    proof: proof || "",
-    verifiedAt: new Date().toISOString()
-  };
-  const labels = {fingerprint: "Fingerprint", nfc: "NFC card", device: "This device"};
-  showStatus("✅ Human verified by " + labels[method] + " as " +
-    verification.type + ". Now create your account below.", true);
-  goButton.disabled = false;
-  goButton.textContent = "Sign up free and open my dashboard";
+function refresh() {
+  const ready = Boolean(deviceId && credentialId);
+  goButton.disabled = !ready;
+  goButton.textContent = ready
+    ? "Sign up free and open my dashboard"
+    : "Add device and fingerprint first";
+  if (ready) {
+    showStatus("✅ This device and your fingerprint are added. Now create your free account below.", true);
+  }
 }
-function resetVerification() {
-  verification = null;
-  goButton.disabled = true;
-  goButton.textContent = "Verify first, then sign up";
+function resetAdded(message) {
+  deviceId = "";
+  credentialId = "";
+  deviceButton.classList.remove("done");
+  deviceButton.textContent = "📱 Add this device";
+  fingerprintButton.classList.remove("done");
+  fingerprintButton.textContent = "👆 Add fingerprint";
+  refresh();
+  if (message) showStatus(message, false);
 }
-document.querySelectorAll('input[name="verificationType"]').forEach((radio) => {
-  radio.addEventListener("change", () => {
-    if (verification) {
-      resetVerification();
-      showStatus("Verification type changed. Please verify again for the new type.", false);
-    }
-  });
-});
-document.getElementById("tier").addEventListener("change", (event) => {
-  const plan = event.target.value;
-  const type = plan === "company" || plan === "enterprise" ? plan : "person";
-  document.querySelector('input[name="verificationType"][value="' + type + '"]').checked = true;
-  if (verification && verification.type !== type) {
-    resetVerification();
-    showStatus("Plan changed. Please verify again.", false);
+// The device and fingerprint are added for the email above.
+document.getElementById("email").addEventListener("input", () => {
+  if (deviceId || credentialId) {
+    resetAdded("Email changed. Please add this device and your fingerprint again.");
   }
 });
 
@@ -134,17 +108,37 @@ function bytesToBase64Url(bytes) {
   bytes.forEach((b) => { binary += String.fromCharCode(b); });
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+async function hashText(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
 
-// Fingerprint / Face ID via WebAuthn (platform authenticator).
-document.getElementById("verifyFingerprint").onclick = async () => {
+deviceButton.onclick = async () => {
+  try {
+    let secret = localStorage.getItem(DEVICE_KEY);
+    if (!secret) {
+      secret = bytesToBase64Url(randomBytes(32));
+      localStorage.setItem(DEVICE_KEY, secret);
+    }
+    deviceId = await hashText(secret);
+    deviceButton.classList.add("done");
+    deviceButton.textContent = "✅ Device added";
+    showStatus("✅ This device is added. Now add your fingerprint.", true);
+    refresh();
+  } catch (error) {
+    showStatus("This device could not be added: " + error.message, false);
+  }
+};
+
+fingerprintButton.onclick = async () => {
   const name = document.getElementById("name").value.trim();
   const email = document.getElementById("email").value.trim();
   if (!name || !email.includes("@")) {
-    showStatus("Enter your name and a valid email first, then tap Fingerprint.", false);
+    showStatus("Enter your name and a valid email first, then tap Add fingerprint.", false);
     return;
   }
   if (!window.PublicKeyCredential || !navigator.credentials) {
-    showStatus("Fingerprint is not available in this browser. Use NFC card or This device instead.", false);
+    showStatus("Fingerprint is not available in this browser. Open this page on a device with fingerprint, Face ID or screen lock.", false);
     return;
   }
   try {
@@ -171,100 +165,77 @@ document.getElementById("verifyFingerprint").onclick = async () => {
         attestation: "none"
       }
     });
-    if (!credential) throw new Error("No credential returned.");
-    setVerified("fingerprint", credential.id || bytesToBase64Url(new Uint8Array(credential.rawId)));
+    if (!credential) throw new Error("No fingerprint was returned.");
+    credentialId = credential.id || bytesToBase64Url(new Uint8Array(credential.rawId));
+    fingerprintButton.classList.add("done");
+    fingerprintButton.textContent = "✅ Fingerprint added";
+    showStatus("✅ Fingerprint added. Now add this device if you have not added it yet.", true);
+    refresh();
   } catch (error) {
-    showStatus("Fingerprint verification did not complete: " + error.message +
-      " Try again, or use NFC card / This device.", false);
-  }
-};
-
-// NFC card via Web NFC (Android Chrome).
-document.getElementById("verifyNfc").onclick = async () => {
-  if (!("NDEFReader" in window)) {
-    showStatus("NFC is not available in this browser. Use Fingerprint or This device instead.", false);
-    return;
-  }
-  try {
-    showStatus("Hold your NFC card or tag near the back of your phone...", false);
-    const reader = new NDEFReader();
-    await reader.scan();
-    reader.onreadingerror = () => {
-      showStatus("NFC card could not be read. Hold it steady and try again.", false);
-    };
-    reader.onreading = (event) => {
-      setVerified("nfc", event.serialNumber || "nfc-tag");
-    };
-  } catch (error) {
-    showStatus("NFC verification did not complete: " + error.message +
-      " Try Fingerprint or This device.", false);
-  }
-};
-
-// This device: create a device secret held only in this browser.
-document.getElementById("verifyDevice").onclick = async () => {
-  try {
-    let secret = localStorage.getItem(DEVICE_KEY);
-    if (!secret) {
-      secret = bytesToBase64Url(randomBytes(32));
-      localStorage.setItem(DEVICE_KEY, secret);
-    }
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
-    setVerified("device", bytesToBase64Url(new Uint8Array(digest)));
-  } catch (error) {
-    showStatus("Device verification failed: " + error.message, false);
+    showStatus("Fingerprint could not be added: " + error.message + " Please try again.", false);
   }
 };
 
 goButton.onclick = async () => {
   const name = document.getElementById("name").value.trim();
   const email = document.getElementById("email").value.trim();
-  const plan = document.getElementById("tier").value;
   const out = document.getElementById("out");
   out.style.display = "block";
   if (!name || !email.includes("@")) {
     out.textContent = "Please enter your name and a valid email.";
     return;
   }
-  if (!verification) {
-    out.textContent = "Complete fingerprint, NFC or device verification first.";
+  if (!deviceId || !credentialId) {
+    out.textContent = "Add this device and your fingerprint first.";
     return;
   }
   goButton.disabled = true;
   out.textContent = "Creating your free account...";
   try {
-    const res = await fetch("https://msr-4096.sultanramzanrana.workers.dev/signup", {
+    const res = await fetch(API + "/signup", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
-        name, email, plan,
-        verificationType: verification.type,
-        verificationMethod: verification.method,
-        verificationProof: verification.proof,
-        verifiedAt: verification.verifiedAt
+        name, email, plan: "free",
+        device_id: deviceId,
+        credential_id: credentialId,
+        verificationMethod: "device+fingerprint",
+        verificationProof: credentialId,
+        verifiedAt: new Date().toISOString()
       })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Sign up failed. Please try again.");
+    const now = new Date().toISOString();
     const customer = {
-      name, email, plan,
-      tier: data.tier || plan,
+      name: data.name || name,
+      email: data.email || email,
+      plan: data.tier || data.plan || "free",
+      tier: data.tier || data.plan || "free",
       code: data.code || data.one_time_code || data.verification_code || "",
-      price_usd: typeof data.price_usd === "number" ? data.price_usd : (plan === "free" ? 0 : null),
-      storage: data.storage || "",
-      verificationType: verification.type,
-      verificationMethod: verification.method,
-      verifiedAt: verification.verifiedAt,
-      signedUpAt: new Date().toISOString()
+      oneTimeCodeUsed: false,
+      recoveryPhrase: data.recovery_phrase || data.recoveryPhrase || "",
+      deviceId,
+      credentialId,
+      deviceAddedAt: now,
+      fingerprintAddedAt: now,
+      verificationMethod: "device+fingerprint",
+      signedUpAt: now,
+      signedInAt: now
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(customer));
-    out.textContent = "Welcome, " + name + ". Opening your dashboard...";
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      email: customer.email, signedInAt: now, method: "signup"
+    }));
+    out.textContent = "Welcome, " + customer.name +
+      ". Opening your dashboard with your one-time code and recovery phrase...";
     location.href = "dashboard.html";
   } catch (error) {
     out.textContent = "Sign up failed: " + error.message + " Please try again.";
     goButton.disabled = false;
   }
 };
+refresh();
 </script>
-<script>(function(){var words='apple river stone tiger ocean eagle silver garden window bridge falcon marble sunset harbor crystal meadow thunder velvet copper willow amber breeze canyon dolphin ember forest glacier horizon ivory jungle kettle lemon magnet nectar orchard pebble quartz raven solar temple umbrella valley walnut yellow zephyr anchor beacon cactus desert echo feather granite honey island jasmine koala lagoon meteor nutmeg opal pioneer quiver rainbow saddle tornado urban violet waterfall xenon yogurt zinnia atlas birch comet delta elm fjord garnet helix iris juniper krill lotus mosaic nova onyx pearl quest ridge sierra topaz unity voyage wisp xylem yarrow zenith'.split(' ');var key='msr4096RecoveryPhrase';var phrase=localStorage.getItem(key);if(!phrase||phrase.split(' ').length!==12){var arr=new Uint32Array(12);crypto.getRandomValues(arr);phrase=Array.from(arr,function(n){return words[n%words.length];}).join(' ');localStorage.setItem(key,phrase);}var s=document.createElement('section');s.className='card';s.innerHTML='<h2>Your recovery phrase (12 words)</h2><p><strong></strong></p><p>Save this recovery phrase now and keep it safe. Anyone with these 12 words can recover your account. It will also be shown on your dashboard.</p>';s.querySelector('strong').textContent=phrase;document.body.appendChild(s);})();</script></body>
+</body>
 </html>
