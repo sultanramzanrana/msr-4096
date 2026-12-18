@@ -206,8 +206,7 @@ fingerprintButton.onclick = async () => {
           challenge: randomBytes(32),
           rpId: location.hostname,
           allowCredentials: [{
-            type: "public-key",
-            id: base64UrlToBytes(saved.credentialId),
+            type:'public-key',transports:['internal'],id: base64UrlToBytes(saved.credentialId),
             transports: ["internal"]
           }],
           userVerification: "required",
@@ -227,11 +226,7 @@ fingerprintButton.onclick = async () => {
             {type: "public-key", alg: -7},
             {type: "public-key", alg: -257}
           ],
-          authenticatorSelection: {
-            authenticatorAttachment: "platform",
-            userVerification: "required",
-            residentKey: "preferred"
-          },
+          authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
           timeout: 60000,
           attestation: "none"
         }
