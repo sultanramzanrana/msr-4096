@@ -48,16 +48,16 @@
     <p>This code can be used one time only. After this sign in, it will stop working.</p>
   </div>
 
-  <h2><span class="step">Step 2.</span> Confirm device and fingerprint</h2>
-  <p>Both are required every time you sign in.</p>
+  <h2><span class="step">Step 2.</span> Add device, NFC, and fingerprint</h2>
+  <p><b>Fingerprint is mandatory.</b> Add this device, add an NFC card if you have one (optional), and confirm your fingerprint to continue.</p>
   <div class="methods">
-    <button id="confirmDevice" class="secondary" type="button">📱 Confirm this device</button>
-    <button id="confirmFingerprint" class="secondary" type="button">👆 Confirm fingerprint</button>
+    <button id="confirmDevice" class="secondary" type="button">📱 Add this device</button>
+    <button id="confirmNfc" class="secondary" type="button">💳 Add NFC card (optional)</button><button id="confirmFingerprint" class="secondary" type="button">👆 Add fingerprint (mandatory)</button>
   </div>
   <div id="status" aria-live="polite"></div>
 
   <h2><span class="step">Step 3.</span> Sign in</h2>
-  <button id="go" type="button" disabled>Confirm device and fingerprint first</button>
+  <button id="go" type="button" disabled>Add device and fingerprint (mandatory) first</button>
   <div id="out" aria-live="polite"></div><p><button id="showRecovery" class="secondary" type="button" aria-expanded="false" aria-controls="recovery">Device or fingerprint does not match? Recover account</button></p><div id="recovery" class="hidden"><h2>Account recovery</h2><p>Enter your recovery phrase, then confirm the new device and fingerprint in Step 2. Recovering replaces the old device and fingerprint with the ones you provide here.</p><label for="recoveryPhrase">Recovery phrase</label><input id="recoveryPhrase" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter your recovery phrase"><button id="recover" type="button">Recover account and replace device + fingerprint</button></div>
 
   <p>New to MSR 4096? <a href="signup.html">Sign up free</a></p>
@@ -78,9 +78,9 @@ const statusBox = el("status");
 const out = el("out");
 const goButton = el("go");
 const deviceButton = el("confirmDevice");
-const fingerprintButton = el("confirmFingerprint");
+const fingerprintButton = el("confirmFingerprint"); const nfcButton = el("confirmNfc"); let nfcId = localStorage.getItem("msr4096NfcId") || ""; if (nfcId) { nfcButton.textContent = "✅ NFC card added"; nfcButton.classList.add("done"); }
 const emailInput = el("email");
-const codeInput = el("code"); const signupParams = new URLSearchParams(location.search); if (signupParams.get("identifier")) emailInput.value = signupParams.get("identifier"); if (signupParams.get("first") === "1") { mode = "first"; setTimeout(() => showStatus("First login: confirm this device and fingerprint, enter your one-time code, then sign in to open your dashboard.", true), 0); }
+const codeInput = el("code"); const signupParams = new URLSearchParams(location.search); if (signupParams.get("identifier")) emailInput.value = signupParams.get("identifier"); if (signupParams.get("first") === "1") { mode = "first"; setTimeout(() => showStatus("First login: add this device, add an NFC card if you have one (optional), confirm your fingerprint (mandatory), enter your one-time code, then sign in to open your dashboard.", true), 0); }
 
 function readCustomer() {
   try {
@@ -105,7 +105,7 @@ function refresh() {
   goButton.disabled = !ready;
   goButton.textContent = ready
     ? "Sign in and open my dashboard"
-    : "Confirm device and fingerprint first";
+    : "Add device and fingerprint (mandatory) first";
   if (ready) showStatus("✅ Device and fingerprint confirmed. Now sign in below.", true);
 }
 function resetConfirmed(message) {
@@ -315,7 +315,7 @@ async function postWithFallback(paths, options) { let last = null; for (const pa
       const res = await postWithFallback(["/redeem", "/login", "/verify"], {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ email, username: identity.username, phone: identity.phone, code, one_time_code: code, oneTimeCode: code, addDevice: true, add_device: true, addFingerprint: true, add_fingerprint: true,
+        body: JSON.stringify({ email, username: identity.username, phone: identity.phone, code, one_time_code: code, oneTimeCode: code, addDevice: true, add_device: true, addFingerprint: true, add_fingerprint: true, nfc: nfcId, nfc_id: nfcId, nfcId, addNfc: Boolean(nfcId), add_nfc: Boolean(nfcId),
           device_id: deviceId, deviceId: deviceId, credentialId: credentialId, identifier: identityOf(emailInput.value).identifier, phone: identityOf(emailInput.value).phone, username: identityOf(emailInput.value).username, replaceDevice: recoveryRequired, replaceFingerprint: recoveryRequired,
           credential_id: credentialId, fingerprint: credentialId, fingerprint_id: credentialId, code: codeInput.value.trim() || (savedForId(emailInput.value) && savedForId(emailInput.value).code) || "",
           verificationMethod: "device+fingerprint",
