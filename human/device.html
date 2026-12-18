@@ -3,7 +3,7 @@
 <style>body{font-family:sans-serif;max-width:480px;margin:24px auto;padding:0 16px}
 label{display:block;margin:14px 0}input,select{width:100%;padding:12px;font-size:16px;box-sizing:border-box}
 button{width:100%;padding:16px;font-size:18px;margin:8px 0;border-radius:10px}
-#code{font-size:44px;letter-spacing:6px;text-align:center;font-weight:bold;margin:20px 0}</style><link rel="stylesheet" href="../theme.css"></head><body>
+#code{font-size:44px;letter-spacing:6px;text-align:center;font-weight:bold;margin:20px 0}</style><link rel="stylesheet" href="../theme.css"></head><body><main><body>
 <h1>🔐 MSR 4096 — Device Key</h1>
 <p>This phone is the key. The secret is created and stored in this phone's browser and never leaves it. First time, press <b>Create device secret</b>; the secret_b64 shown
 must be placed in <code>human_token_1.json</code>. Then paste the challenge each time to generate a code.</p>
@@ -46,4 +46,4 @@ document.getElementById("go").onclick = async () => {
     MSRHuman.setStatus("Code is ready.");
   } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
 };
-</script></body></html>
+</script></main></body></html>
