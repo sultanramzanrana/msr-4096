@@ -4,8 +4,8 @@
   var email = "sultanramzanrana@muse.ai";
   var style = document.createElement("style");
   style.textContent = `
-    .msr-support{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-family:Arial,Helvetica,sans-serif}
-    .msr-support-btn{background:linear-gradient(135deg,#fbbf24,#f97316);color:#111827;border:2px solid rgba(255,255,255,.9);border-radius:999px;padding:14px 22px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+    .msr-support{width:auto!important;max-width:calc(100vw - 24px);position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-family:Arial,Helvetica,sans-serif}
+    .msr-support button{width:auto!important;margin:0!important}.msr-support-btn{width:auto!important;background:linear-gradient(135deg,#fbbf24,#f97316);color:#111827;border:2px solid rgba(255,255,255,.9);border-radius:999px;padding:14px 22px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 16px 40px rgba(0,0,0,.35)}
     .msr-support-btn:hover{filter:brightness(1.07)}
     .msr-support-panel{width:min(92vw,390px);max-height:min(78vh,620px);overflow:auto;color:#fff;background:linear-gradient(160deg,rgba(37,99,235,.96),rgba(124,58,237,.96) 55%,rgba(8,145,178,.96));border:1px solid rgba(255,255,255,.55);border-radius:24px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.4);backdrop-filter:blur(14px)}
     .msr-support-panel[hidden]{display:none}
@@ -24,7 +24,7 @@
     .msr-support-form button{background:linear-gradient(135deg,#fbbf24,#f97316);color:#111827;border:0;border-radius:999px;padding:12px 16px;font-weight:800;cursor:pointer}
     .msr-support-note{font-size:13px;opacity:.92;margin:12px 0 0}
     .msr-support-note a{color:#fde68a;font-weight:800}
-    @media(max-width:560px){.msr-support{right:12px;bottom:12px}.msr-support-btn{padding:13px 18px}}
+    @media(max-width:560px){.msr-support{right:12px;bottom:12px}.msr-support button{width:auto!important;margin:0!important}.msr-support-btn{width:auto!important;padding:13px 18px}}
   `;
   document.head.appendChild(style);
   var answers = {
