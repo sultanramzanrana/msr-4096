@@ -1,5 +1,5 @@
 /* MSR 4096 shared bright modern theme: index, signup, signin, dashboard, blog, human */
-*{box-sizing:border-box}
+*{box-sizing:border-box}.hidden,[hidden]{display:none!important}
 body{background:linear-gradient(135deg,#1d4ed8 0%,#7c3aed 48%,#0891b2 100%)!important;background-attachment:fixed!important;color:#fff!important;font-family:Arial,Helvetica,sans-serif!important;margin:0!important;padding:24px 16px 48px!important;line-height:1.6!important}
 body>*{max-width:880px;margin-left:auto!important;margin-right:auto!important}
 main{max-width:880px;margin:0 auto!important}
