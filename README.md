@@ -27,11 +27,11 @@ Every purchase gets a one-time verification code. It works once only.
 
 ## Sign up
 
-https://sultanramzanrana.github.io/msr-4096/signup.html
+https://msr-4096.pages.dev/signup.html
 
 ## Website
 
-https://sultanramzanrana.github.io/msr-4096/
+https://msr-4096.pages.dev/
 
 ## Implementation
 
