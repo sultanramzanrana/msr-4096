@@ -4,7 +4,7 @@
 label{display:block;margin:14px 0}input,select{width:100%;padding:12px;font-size:16px;box-sizing:border-box}
 button{width:100%;padding:16px;font-size:18px;margin:8px 0;border-radius:10px}
 #code{font-size:44px;letter-spacing:6px;text-align:center;font-weight:bold;margin:20px 0}</style><link rel="stylesheet" href="../theme.css"></head><body><main><body>
-<h1>🔐 MSR 4096 — Fingerprint</h1>
+<script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script><h1>🔐 MSR 4096 — Fingerprint</h1>
 <p>The live code is created only after your fingerprint is verified. First time: paste the secret and press <b>Create passkey</b>. Each time: paste the challenge and press <b>Generate code with fingerprint</b>.</p>
 
 <label>Human secret (secret_b64, from human_token_1.json)
@@ -26,7 +26,7 @@ button{width:100%;padding:16px;font-size:18px;margin:8px 0;border-radius:10px}
 const STORE = "msr-4096-fingerprint";
 MSRHuman.loadSecretLocally(STORE + "-secret");
 function rpId() { return location.hostname; }
-document.getElementById("enroll").onclick = async () => {
+el("enroll").onclick = async () => {
   try {
     if (!window.PublicKeyCredential) throw new Error("WebAuthn is not available in this browser — use Android Chrome");
     MSRHuman.saveSecretLocally(STORE + "-secret");
@@ -45,7 +45,7 @@ document.getElementById("enroll").onclick = async () => {
     MSRHuman.setStatus("Passkey created. Now generate a code with your fingerprint.");
   } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
 };
-document.getElementById("go").onclick = async () => {
+el("go").onclick = async () => {
   try {
     const credB64 = localStorage.getItem(STORE + "-cred");
     if (!credB64) throw new Error("Create a passkey first");
