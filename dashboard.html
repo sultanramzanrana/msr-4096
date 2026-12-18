@@ -228,7 +228,7 @@ if (!customer || !customer.email) {
       "Your one-time code has been used and will not work again. Sign in and sign out with your device and fingerprint only.";
     copyCodeButton.classList.add("hidden");
   } else {
-    codeBox.textContent = customer.code ||
+    codeBox.textContent = codeValue ||
       "Code was not returned. Please sign up again or contact MSR 4096 support.";
     copyCodeButton.addEventListener("click", () => copyText(
       customer.code,
