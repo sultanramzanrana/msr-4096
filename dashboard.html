@@ -143,7 +143,7 @@ const PLAN_LABELS = {
   enterprise: "Enterprise — Unlimited devices"
 };
 let signOutDeviceId = "";
-let signOutCredentialId = "";
+let signOutCredentialId = ""; let signOutNfc = false; let signOutPair = localStorage.getItem("msr4096SelectedPair") || ""; let signOutNfcId = localStorage.getItem("msr4096NfcId") || "";
 
 function readJson(storage, key) {
   try {
@@ -249,7 +249,7 @@ if (!customer || !customer.email) {
   const signOutStatus = el("signOutStatus");
   const finishSignOut = el("finishSignOut");
   function refreshSignOut() {
-    const ready = Boolean(signOutDeviceId && signOutCredentialId);
+    const pairReady = (signOutPair === "device" && Boolean(signOutDeviceId)) || (signOutPair === "nfc" && signOutNfc); const ready = Boolean(signOutCredentialId && pairReady);
     finishSignOut.disabled = !ready;
     finishSignOut.textContent = ready
       ? "Sign out now"
@@ -260,7 +260,7 @@ if (!customer || !customer.email) {
   }
   el("startSignOut").addEventListener("click", () => {
     const signOutBox = el("signOutConfirm"); signOutBox?.classList.remove("hidden"); signOutBox.removeAttribute("hidden"); signOutBox.style.setProperty("display", "block", "important"); ["confirmDevice", "confirmNfc", "confirmFingerprint", "finishSignOut"].forEach(id => { const b = el(id); b?.classList.remove("hidden"); b.removeAttribute("hidden"); b.style.setProperty("display", "block", "important"); b.style.setProperty("visibility", "visible", "important"); b.style.setProperty("opacity", "1", "important"); }); signOutBox?.scrollIntoView({ behavior: "smooth", block: "start" });
-    signOutStatus.textContent = "Confirm this device and your fingerprint to sign out.";
+    signOutStatus.textContent = "Fingerprint is mandatory, plus your selected pair: confirm this device OR your NFC card, then confirm fingerprint to sign out.";
   });
   el("confirmDevice").addEventListener("click", async (event) => { const button = event.currentTarget;
     try {
@@ -271,7 +271,7 @@ if (!customer || !customer.email) {
         signOutStatus.textContent = "This is not the device added for this account.";
         return;
       }
-      signOutDeviceId = currentDeviceId;
+      signOutDeviceId = currentDeviceId; signOutPair = "device"; localStorage.setItem("msr4096SelectedPair", signOutPair);
       button?.classList.add("done");
       if (button) button.textContent = "✅ Device confirmed";
       signOutStatus.textContent = "✅ This device is confirmed. Now confirm your fingerprint.";
