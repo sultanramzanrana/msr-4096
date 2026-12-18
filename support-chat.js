@@ -1,0 +1,103 @@
+(function () {
+  if (window.__msrSupportChat) return;
+  window.__msrSupportChat = true;
+  var email = "sultanramzanrana@muse.ai";
+  var style = document.createElement("style");
+  style.textContent = `
+    .msr-support{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-family:Arial,Helvetica,sans-serif}
+    .msr-support-btn{background:linear-gradient(135deg,#fbbf24,#f97316);color:#111827;border:2px solid rgba(255,255,255,.9);border-radius:999px;padding:14px 22px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+    .msr-support-btn:hover{filter:brightness(1.07)}
+    .msr-support-panel{width:min(92vw,390px);max-height:min(78vh,620px);overflow:auto;color:#fff;background:linear-gradient(160deg,rgba(37,99,235,.96),rgba(124,58,237,.96) 55%,rgba(8,145,178,.96));border:1px solid rgba(255,255,255,.55);border-radius:24px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.4);backdrop-filter:blur(14px)}
+    .msr-support-panel[hidden]{display:none}
+    .msr-support-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+    .msr-support h2{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;color:#fde68a!important;font-size:22px}
+    .msr-support-close{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:999px;width:36px;height:36px;font-size:22px;cursor:pointer}
+    .msr-support-msgs{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+    .msr-msg{max-width:88%;padding:11px 13px;border-radius:16px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+    .msr-msg-bot{align-self:flex-start;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.35)}
+    .msr-msg-user{align-self:flex-end;background:#fbbf24;color:#111827;font-weight:700}
+    .msr-support-quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+    .msr-support-quick button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:8px 12px;font-weight:700;cursor:pointer}
+    .msr-support-quick button:hover{background:rgba(255,255,255,.28)}
+    .msr-support-form{display:flex;gap:8px}
+    .msr-support-form input{flex:1;min-width:0;background:#fff;color:#111827;border:0;border-radius:999px;padding:12px 14px;font-size:15px}
+    .msr-support-form button{background:linear-gradient(135deg,#fbbf24,#f97316);color:#111827;border:0;border-radius:999px;padding:12px 16px;font-weight:800;cursor:pointer}
+    .msr-support-note{font-size:13px;opacity:.92;margin:12px 0 0}
+    .msr-support-note a{color:#fde68a;font-weight:800}
+    @media(max-width:560px){.msr-support{right:12px;bottom:12px}.msr-support-btn{padding:13px 18px}}
+  `;
+  document.head.appendChild(style);
+  var answers = {
+    pricing: "MSR 4096 pricing:\n\nPersonal — $49 one-time\n1 phone, 1 laptop, 1 tablet, 1 desktop.\n\nCompany — $499/month\n40,000 devices.\n\nEnterprise — from $4,999/month\nUnlimited devices.",
+    signup: "To sign up:\n1. Open Sign up.\n2. Enter your name, email, phone, and username. The page checks live if your username is available or taken.\n3. Add this device.\n4. Add your fingerprint.\n5. Create your account and save your one-time code and recovery phrase somewhere safe. Never share them.",
+    login: "To log in:\nFirst sign-in: choose First sign-in, enter your email, phone, or username, confirm this device and fingerprint, then enter your one-time code.\n\nReturning sign-in: choose Returning sign-in and verify with your saved device and fingerprint. If this is a new device or fingerprint, confirm adding it when asked.",
+    recovery: "If you lost your old device or fingerprint:\n1. Open Sign in and choose recovery.\n2. Enter your email, phone, or username.\n3. Confirm the new device and new fingerprint.\n4. Enter your recovery phrase.\n\nYour recovery phrase replaces the old device and fingerprint. Never share your recovery phrase with anyone.",
+    contact: "You can contact MSR 4096 support by email:\n" + email + "\n\nPlease do not email your one-time code, recovery phrase, or fingerprint details.",
+    demo: "Open the Dashboard to try the interactive demos: Personal lock a file or app, Company add a member and verify, and Enterprise verify financial accounts. The demos run in your browser only.",
+    hello: "Hello! I can help with pricing, sign up, login, recovery, demos, and contact email. Choose a topic below or type your question."
+  };
+  function answerFor(text) {
+    var q = text.toLowerCase();
+    if (/price|pricing|plan|cost|personal|company|enterprise|device limit|how much/.test(q)) return answers.pricing;
+    if (/sign up|signup|register|create account|username|new account/.test(q)) return answers.signup;
+    if (/recover|recovery|phrase|lost|forgot|replace.*device|new phone/.test(q)) return answers.recovery;
+    if (/log in|login|sign in|signin|one-time|one time|code/.test(q)) return answers.login;
+    if (/contact|email|support|human|help desk/.test(q)) return answers.contact;
+    if (/demo|try|test/.test(q)) return answers.demo;
+    if (/^(hi|hello|hey)\b/.test(q)) return answers.hello;
+    return "I can answer questions about pricing, sign up, login, recovery, demos, and contact email. Try one of the buttons below, or email " + email + ".";
+  }
+  var wrap = document.createElement("div");
+  wrap.className = "msr-support";
+  wrap.innerHTML =
+    '<section class="msr-support-panel" hidden aria-label="MSR 4096 support chat">' +
+    '<div class="msr-support-head"><h2>MSR 4096 Support</h2><button class="msr-support-close" type="button" aria-label="Close support chat">&times;</button></div>' +
+    '<div class="msr-support-msgs" aria-live="polite"></div>' +
+    '<div class="msr-support-quick">' +
+    '<button type="button" data-topic="pricing">Pricing</button>' +
+    '<button type="button" data-topic="signup">Sign up</button>' +
+    '<button type="button" data-topic="login">Login</button>' +
+    '<button type="button" data-topic="recovery">Recovery</button>' +
+    '<button type="button" data-topic="contact">Contact email</button>' +
+    '</div>' +
+    '<form class="msr-support-form"><input type="text" aria-label="Ask support a question" placeholder="Ask about pricing, signup, login..." autocomplete="off"><button type="submit">Send</button></form>' +
+    '<p class="msr-support-note">Instant answers on this page. For more help, email <a href="mailto:' + email + '">' + email + '</a>.</p>' +
+    '</section>' +
+    '<button class="msr-support-btn" type="button" aria-expanded="false">💬 Support</button>';
+  document.body.appendChild(wrap);
+  var panel = wrap.querySelector(".msr-support-panel");
+  var toggle = wrap.querySelector(".msr-support-btn");
+  var close = wrap.querySelector(".msr-support-close");
+  var msgs = wrap.querySelector(".msr-support-msgs");
+  var form = wrap.querySelector(".msr-support-form");
+  var input = form.querySelector("input");
+  function add(text, who) {
+    var div = document.createElement("div");
+    div.className = "msr-msg " + (who === "user" ? "msr-msg-user" : "msr-msg-bot");
+    div.textContent = text;
+    msgs.appendChild(div);
+    panel.scrollTop = panel.scrollHeight;
+  }
+  add(answers.hello, "bot");
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) input.focus();
+  }
+  toggle.addEventListener("click", function () { setOpen(panel.hidden); });
+  close.addEventListener("click", function () { setOpen(false); toggle.focus(); });
+  wrap.querySelectorAll("[data-topic]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      add(button.textContent, "user");
+      add(answers[button.getAttribute("data-topic")], "bot");
+    });
+  });
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var text = input.value.trim();
+    if (!text) return;
+    add(text, "user");
+    input.value = "";
+    add(answerFor(text), "bot");
+  });
+})();
