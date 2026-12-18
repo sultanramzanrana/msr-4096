@@ -1,0 +1,18 @@
+# MSR 4096
+
+> Human-verified encryption. Files only open with the right person present (fingerprint, NFC card, or device key).
+
+## Main pages
+- [Home](https://msr-4096.pages.dev/): MSR 4096 overview and live fingerprint demo
+- [Sign up](https://msr-4096.pages.dev/signup.html): Create a free MSR 4096 account
+- [Sign in](https://msr-4096.pages.dev/signin.html): Sign in with device, NFC card, or fingerprint
+- [Dashboard](https://msr-4096.pages.dev/dashboard.html): Customer dashboard
+
+## Blog
+- [AI Cannot Open This Encryption](https://msr-4096.pages.dev/blog/ai-cannot-open-encryption.html)
+- [Quantum-Resistant Human Encryption](https://msr-4096.pages.dev/blog/quantum-resistant-human-encryption.html)
+- [Fingerprint Encryption for Banks](https://msr-4096.pages.dev/blog/fingerprint-encryption-for-banks.html)
+- [Enterprise Vault Security](https://msr-4096.pages.dev/blog/enterprise-vault-security.html)
+
+## Sitemap
+- [sitemap.xml](https://msr-4096.pages.dev/sitemap.xml)
