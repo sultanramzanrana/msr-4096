@@ -1,0 +1,91 @@
+/* MSR 4096 sign-in: two separate flows. First login = identifier + one-time MSR96 code -> POST /auth/first-signin only. Return login = identifier + device/fingerprint passkey -> POST /auth/login/options + /auth/login/verify only. This is the ONLY auth script loaded by signin.html. */
+(function () {
+'use strict';
+var API = 'https://msr4096-auth.sultanramzanrana.workers.dev';
+function $(id) { return document.getElementById(id); }
+var modeFirst = $('modeFirst'), modeReturning = $('modeReturning');
+var identifierEl = $('email'), codeField = $('codeField'), codeEl = $('code');
+var goBtn = $('go'), outEl = $('out'), statusEl = $('status');
+if (!modeFirst || !modeReturning || !identifierEl || !goBtn) return;
+var confirmBtns = [
+{ el: $('confirmDevice'), label: 'Add device', method: 'device' },
+{ el: $('confirmNfc'), label: 'Add NFC card (optional)', method: 'nfc' },
+{ el: $('confirmFingerprint'), label: 'Add fingerprint', method: 'fingerprint' }
+];
+confirmBtns.forEach(function (b) { if (b.el) b.el.textContent = b.label; });
+modeFirst.textContent = 'First login';
+modeReturning.textContent = 'Return login';
+var headings = Array.prototype.slice.call(document.querySelectorAll('h2'));
+var step2Heading = headings.filter(function (h) { return /^Step 2\./.test(h.textContent.trim()); })[0] || null;
+var step3Heading = headings.filter(function (h) { return /^Step 3\./.test(h.textContent.trim()); })[0] || null;
+var step2Group = [];
+if (step2Heading) { step2Group.push(step2Heading); var n = step2Heading.nextElementSibling; if (n && n.tagName === 'P') step2Group.push(n); }
+if (confirmBtns[0].el && confirmBtns[0].el.parentElement) step2Group.push(confirmBtns[0].el.parentElement);
+var mode = 'first';
+var busy = false;
+function say(msg) { if (outEl) outEl.textContent = msg; if (statusEl) statusEl.textContent = msg; }
+function identifier() { return (identifierEl.value || '').trim(); }
+function setMode(next) {
+mode = next === 'return' ? 'return' : 'first';
+document.body.setAttribute('data-msr-login-mode', mode);
+modeFirst.setAttribute('aria-pressed', mode === 'first' ? 'true' : 'false');
+modeReturning.setAttribute('aria-pressed', mode === 'return' ? 'true' : 'false');
+modeFirst.classList.toggle('active', mode === 'first');
+modeReturning.classList.toggle('active', mode === 'return');
+if (mode === 'first') {
+if (codeField) codeField.style.display = '';
+step2Group.forEach(function (el) { el.style.display = 'none'; });
+if (step3Heading) step3Heading.textContent = 'Step 2. Sign in';
+goBtn.textContent = 'Sign in with one-time code';
+say('First login: enter your username, email or phone and the one-time MSR96 code you received at sign up.');
+} else {
+if (codeField) codeField.style.display = 'none';
+if (codeEl) codeEl.value = '';
+step2Group.forEach(function (el) { el.style.display = ''; });
+if (step3Heading) step3Heading.textContent = 'Step 3. Sign in';
+goBtn.textContent = 'Sign in with device / fingerprint';
+say('Return login: enter your username, email or phone, then confirm with your device or fingerprint.');
+}
+goBtn.disabled = false;
+}
+function b64ToBuf(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), buf = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return buf.buffer; }
+function bufToB64(buf) { if (!buf) return null; var bytes = new Uint8Array(buf), bin = ''; bytes.forEach(function (b) { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function post(path, body) { return fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.error || ('Request failed (' + r.status + ')')); return j; }); }); }
+function saveSession(j, id) { var token = j.token || j.session_token || j.session || ''; var user = j.user || j.username || id; try { if (token) { localStorage.setItem('msr4096_token', token); localStorage.setItem('msr_token', token); localStorage.setItem('msr_session', token); } localStorage.setItem('msr4096_user', user); localStorage.setItem('msr_user', user); } catch (e) {} }
+function finish(j, id, label) { saveSession(j, id); say(label + ' successful. Opening your dashboard...'); location.href = '/dashboard'; }
+function firstLogin() {
+var id = identifier(); var code = codeEl ? codeEl.value.trim() : '';
+if (!id) { say('First login: enter your username, email or phone first.'); identifierEl.focus(); return; }
+if (!code) { say('First login: enter the one-time MSR96 code you received at sign up.'); if (codeEl) codeEl.focus(); return; }
+if (busy) return; busy = true; goBtn.disabled = true;
+say('First login: checking your one-time code...');
+post('/auth/first-signin', { identifier: id, username: id, code: code }).then(function (j) { finish(j, id, 'First login'); }).catch(function (e) { say('First login failed: ' + e.message); }).then(function () { busy = false; goBtn.disabled = false; });
+}
+function returnLogin(method) {
+var id = identifier();
+if (!id) { say('Return login: enter your username, email or phone first.'); identifierEl.focus(); return; }
+if (!window.PublicKeyCredential || !navigator.credentials) { say('Return login failed: this browser does not support device / fingerprint passkeys. Use First login with your one-time code instead.'); return; }
+if (busy) return; busy = true; goBtn.disabled = true;
+say('Return login: checking your account and opening the device / fingerprint prompt...');
+post('/auth/login/options', { identifier: id, username: id }).then(function (j) {
+var pk = j.publicKey || j.options || j;
+pk.challenge = b64ToBuf(pk.challenge);
+if (pk.allowCredentials) { pk.allowCredentials = pk.allowCredentials.map(function (c) { return { type: c.type || 'public-key', id: b64ToBuf(c.id), transports: c.transports }; }); }
+pk.timeout = pk.timeout || 60000; pk.userVerification = 'required';
+return navigator.credentials.get({ publicKey: pk });
+}).then(function (cred) {
+return post('/auth/login/verify', { identifier: id, username: id, method: method || 'device', credential: { id: cred.id, rawId: bufToB64(cred.rawId), type: cred.type, response: { clientDataJSON: bufToB64(cred.response.clientDataJSON), authenticatorData: bufToB64(cred.response.authenticatorData), signature: bufToB64(cred.response.signature), userHandle: bufToB64(cred.response.userHandle) } } });
+}).then(function (j) { finish(j, id, 'Return login'); }).catch(function (e) {
+var msg = e && e.name === 'NotAllowedError' ? 'the device / fingerprint prompt was cancelled or timed out. Tap Return login and try again.' : ((e && e.message) || 'device / fingerprint confirmation failed.');
+say('Return login failed: ' + msg);
+}).then(function () { busy = false; goBtn.disabled = false; });
+}
+modeFirst.addEventListener('click', function () { setMode('first'); });
+modeReturning.addEventListener('click', function () { setMode('return'); });
+goBtn.addEventListener('click', function () { if (mode === 'first') firstLogin(); else returnLogin('device'); });
+confirmBtns.forEach(function (b) { if (!b.el) return; b.el.addEventListener('click', function () { if (mode !== 'return') setMode('return'); returnLogin(b.method); }); });
+[identifierEl, codeEl].forEach(function (el) { if (!el) return; el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); goBtn.click(); } }); });
+var recovery = $('showRecovery');
+if (recovery) recovery.addEventListener('click', function (ev) { ev.preventDefault(); setMode('first'); say('First login: enter your identifier and the one-time MSR96 code from sign up. If you no longer have it, contact support.'); if (codeEl) codeEl.focus(); });
+setMode('first');
+})();
