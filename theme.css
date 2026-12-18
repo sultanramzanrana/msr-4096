@@ -26,7 +26,7 @@ th,td{border:1px solid rgba(255,255,255,.4)!important;padding:10px;text-align:le
 hr{border:0;border-top:1px solid rgba(255,255,255,.45);margin:24px 0}
 img{max-width:100%;height:auto;border-radius:12px}
 :focus-visible{outline:3px solid #facc15;outline-offset:2px}
-#usernameStatus{font-weight:800;margin:4px 0 10px;min-height:24px}
+#usernameStatus{font-weight:800;margin:4px 0 10px}#usernameStatus:empty{display:none!important}#out:empty,#status:empty,.status:empty,.out:empty,.output:empty,pre:empty,section:empty{display:none!important}hr{display:none!important}
 
 /* Same boxed design on every page, like the homepage card */
 main{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.45)!important;border-radius:16px!important;box-shadow:0 18px 45px rgba(15,23,42,.35);backdrop-filter:blur(10px);padding:22px!important;margin:18px auto!important}
