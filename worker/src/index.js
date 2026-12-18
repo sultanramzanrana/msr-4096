@@ -38,7 +38,7 @@ const username=String(body.username||'').trim().toLowerCase(),email=String(body.
 if(!/^[a-z0-9_.-]{3,32}$/.test(username)||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return json({ok:false,error:'invalid username or email'},400);
 if(await get(env,'user:'+username))return json({ok:false,error:'username already registered, please sign in'},409);
 const challenge=b64u(rnd(32)),pendingId=b64u(rnd(24)),userId=b64u(rnd(16));
-await put(env,'pending:'+pendingId,{username,email,name,challenge,userId,exp:Date.now()+3e5},300);
+await put(env,'pending:'+pendingId,{username,email,name,phone:String(body.phone||'').replace(/[^0-9+]/g,''),challenge,userId,exp:Date.now()+3e5},300);
 return json({ok:true,pendingId,publicKey:{challenge,rp:{id:RP,name:'MSR 4096'},user:{id:userId,name:username,displayName:name||username},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',authenticatorSelection:{authenticatorAttachment:body.method==='nfc'?'cross-platform':'platform',residentKey:'discouraged',requireResidentKey:false,userVerification:'required'},excludeCredentials:[]}})}
 if(url.pathname==='/auth/register/verify'&&req.method==='POST'){
 const pend=await get(env,'pending:'+body.pendingId);if(!pend||pend.exp<Date.now())return json({ok:false,error:'registration challenge expired, start again'},400);
@@ -52,16 +52,25 @@ let o=37+16;const idLen=(ad[o]<<8)|ad[o+1];o+=2;const credId=ad.slice(o,o+idLen)
 if(b64u(credId)!==cred.id)return json({ok:false,error:'credential id mismatch'},400);
 const cose=cbor(ad.slice(o));await importKey(cose);
 const phrase=recoveryPhrase();
-const user={username:pend.username,email:pend.email,name:pend.name,tier:'free',created:Date.now(),recoveryHash:await recHash(phrase),credentials:[{id:cred.id,cose:b64u(ad.slice(o)),alg:cose.get(3),counter:0,method:body.method||'passkey',synced:!!synced,securityTier:synced?'synced-warning':'device-bound'}],sessionHashes:[]};
-await put(env,'user:'+pend.username,user);await audit(env,user.username,'registered');
+const code='MSR96-'+b64u(rnd(6)).replace(/[^A-Z0-9]/gi,'').slice(0,8).toUpperCase();const user={username:pend.username,email:pend.email,name:pend.name,phone:pend.phone||'',codeHash:await recHash(code),codeExp:Date.now()+864e5,tier:'free',created:Date.now(),recoveryHash:await recHash(phrase),credentials:[{id:cred.id,cose:b64u(ad.slice(o)),alg:cose.get(3),counter:0,method:body.method||'passkey',synced:!!synced,securityTier:synced?'synced-warning':'device-bound'}],sessionHashes:[]};
+await put(env,'user:'+pend.username,user);await put(env,'email:'+user.email,user.username);if(user.phone)await put(env,'phone:'+user.phone,user.username);await audit(env,user.username,'registered');
 const token=await makeSession(env,user,req,cred.id);
-return json({...pubUser(user,token),recovery_phrase:phrase,security_tier:synced?'synced-warning':'device-bound',warning:synced?'Android created a synced passkey. Accepted with warning tier; add a device-bound hardware/NFC key for maximum security.':undefined})}
+return json({...pubUser(user,token),recovery_phrase:phrase,one_time_code:code,security_tier:synced?'synced-warning':'device-bound',warning:synced?'Android created a synced passkey. Accepted with warning tier; add a device-bound hardware/NFC key for maximum security.':undefined})}
 if((url.pathname==='/auth/login/options'||url.pathname==='/auth/recovery/options')&&req.method==='POST'){
-const username=String(body.username||'').trim().toLowerCase();const user=await get(env,'user:'+username);
+let username=String(body.username||body.identifier||'').trim().toLowerCase();let user=await get(env,'user:'+username);if(!user){const idx=await get(env,(username.includes('@')?'email:':'phone:')+username.replace(/[^0-9+@.a-z_-]/g,''));if(idx){username=idx;user=await get(env,'user:'+username)}}
 if(!user)return json({ok:false,error:'account not found, please register again'},404);
 const challenge=b64u(rnd(32)),challengeId=b64u(rnd(24));
 await put(env,'challenge:'+challengeId,{username,challenge,exp:Date.now()+3e5},300);
 return json({ok:true,challengeId,publicKey:{challenge,rpId:RP,allowCredentials:(user.credentials||[]).map(c=>({type:'public-key',id:c.id})),timeout:60000,userVerification:'required'}})}
+if(url.pathname==='/auth/first-signin'&&req.method==='POST'){
+let id=String(body.username||body.identifier||'').trim().toLowerCase();let user=await get(env,'user:'+id);if(!user){const idx=await get(env,(id.includes('@')?'email:':'phone:')+id.replace(/[^0-9+@.a-z_-]/g,''));if(idx)user=await get(env,'user:'+idx)}
+if(!user)return json({ok:false,error:'account not found. Check username, email or phone, or sign up first.'},404);
+const code=String(body.code||'').trim().toUpperCase();
+if(!user.codeHash||!user.codeExp||user.codeExp<Date.now())return json({ok:false,error:'one-time code expired or already used. Use Return sign in with device + fingerprint.'},401);
+let ok=false;try{ok=(await recHash(code,String(user.codeHash).split(':')[0]))===user.codeHash}catch(_){}
+if(!ok){await audit(env,user.username,'first_signin_code_failed');return json({ok:false,error:'wrong one-time code. Check the code shown at signup and try again.'},401)}
+user.codeHash=null;user.codeExp=null;await put(env,'user:'+user.username,user);await audit(env,user.username,'first_signin');
+const token=await makeSession(env,user,req,null);return json(pubUser(user,token))}
 if(url.pathname==='/auth/login/verify'&&req.method==='POST'){
 const ch=await get(env,'challenge:'+body.challengeId);if(!ch||ch.exp<Date.now())return json({ok:false,error:'login challenge expired or replayed, start again'},400);
 await db(env).delete('challenge:'+body.challengeId);
