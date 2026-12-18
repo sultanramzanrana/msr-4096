@@ -1,0 +1,28 @@
+name: Remove badges one-time
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - << 'PY'
+          import pathlib,re
+          p=pathlib.Path('index.html');t=p.read_text()
+          t=re.sub(r'<script[^>]*edgeiqlabs[^>]*></script>','',t)
+          t=re.sub(r'<a[^>]*domainscan\.in[^>]*>.*?</a>','',t,flags=re.S)
+          t=re.sub(r'<img[^>]*domainscan\.in[^>]*>','',t)
+          t=re.sub(r'<[^>]*data-badge-id[^>]*>(?:</[^>]+>)?','',t)
+          p.write_text(t)
+          h=pathlib.Path('_headers');x=h.read_text();x=x.replace(' https://edgeiqlabs.com','').replace(' https://domainscan.in','');h.write_text(x)
+          w=pathlib.Path('worker/src/index.js');s=w.read_text()
+          s=s.replace("const ex=u?await get(env,'user:'+u):null;return json({ok:true,available:!ex,username:u})","const ex=u?await get(env,'user:'+u):null;const reserved=['admin','msr4096','msr-4096','support','root'].includes(u);return json({ok:true,available:!ex&&!reserved,username:u})")
+          w.write_text(s);print('badges removed', 'edgeiqlabs' in t, 'domainscan' in t)
+          PY
+          rm .github/workflows/badges.yml
+          git config user.name sultanramzanrana
+          git config user.email sultanramzanrana@users.noreply.github.com
+          git add -A && git commit -m "Remove EdgeIQ and DomainScan badges, keep A+ results, reserve usernames" && git push
