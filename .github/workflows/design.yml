@@ -1,0 +1,30 @@
+name: Design one-time
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - << 'PY'
+          import pathlib,re
+          for f in pathlib.Path('.').rglob('*.html'):
+           t=f.read_text(errors='ignore');o=t
+           for a,b in [('quantum-resistant','PQC-ready (roadmap)'),('Quantum-resistant','PQC-ready (roadmap)'),('quantum resistant','PQC-ready (roadmap)'),('Quantum Resistant','PQC-Ready (Roadmap)'),('AI must never access','AI-only access is resisted'),('why a live human stops AI and bots','why a live human helps resist AI and bots')]:t=t.replace(a,b)
+           if t!=o:f.write_text(t)
+          p=pathlib.Path('index.html');t=p.read_text()
+          # security box full width like other sections
+          t=re.sub(r'(id="security-results"[^>]*style=")[^"]*"',r'\g<1>width:100%;box-sizing:border-box"',t)
+          if 'security-results' in t and 'width:100%' not in t.split('security-results')[1][:300]:
+              t=t.replace('id="security-results"','id="security-results" style="width:100%;box-sizing:border-box"',1)
+          if 'designed to resist AI attacks, with no guarantee' not in t:
+              t=t.replace('Security Check Results','Security Check Results',1)
+          p.write_text(t);print('design patched')
+          PY
+          rm .github/workflows/design.yml
+          git config user.name sultanramzanrana
+          git config user.email sultanramzanrana@users.noreply.github.com
+          git add -A && git commit -m "Security box full width design, honest PQC-ready AI-resistant wording" && git push
