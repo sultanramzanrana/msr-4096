@@ -29,7 +29,7 @@
   .hidden{display:none!important}
 </style>
 <style>body{background:linear-gradient(135deg,#1d4ed8 0%,#7c3aed 48%,#0891b2 100%)!important;background-attachment:fixed!important;color:#fff!important}h1,h2{color:#fde68a!important}p{color:#eff6ff!important}a{color:#fef08a!important}button{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#111827!important;box-shadow:0 8px 22px rgba(245,158,11,.45)}button.secondary{background:rgba(255,255,255,.92)!important;color:#1e3a8a!important}button.done{background:#22c55e!important;color:#052e16!important}button.active{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#111827!important}input{background:#fff!important;color:#111827!important;border:2px solid #7dd3fc!important}#status,#out{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important}.step{color:#fde68a!important}</style><script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script></head>
-<link rel="stylesheet" href="theme.css?v=6"><script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script></head><body>
+<link rel="stylesheet" href="theme.css?v=7"><script>window.el=function(id){return document.getElementById(id)||document.createElement("input")};</script></head><body>
 <main>
   <h1>Sign In — MSR 4096</h1>
   <p id="intro">Your one-time code works for your first sign in only. After that, sign in with your added device and fingerprint.</p>
@@ -52,12 +52,12 @@
   <p><b>Fingerprint is mandatory, plus your selected pair.</b> Add/select this device OR add/select an NFC card, then confirm your fingerprint to continue.</p>
   <div class="methods">
     <button id="confirmDevice" class="secondary" type="button">📱 Add this device</button>
-    <button id="confirmNfc" class="secondary" type="button">💳 Add NFC card (optional)</button><button id="confirmFingerprint" class="secondary" type="button">👆 Add fingerprint (mandatory)</button>
+    <button id="confirmNfc" class="secondary" type="button">💳 Add NFC card</button><button id="confirmFingerprint" class="secondary" type="button">👆 Add fingerprint</button>
   </div>
   <div id="status" aria-live="polite"></div>
 
   <h2><span class="step">Step 3.</span> Sign in</h2>
-  <button id="go" type="button" disabled>Add device and fingerprint (mandatory) first</button>
+  <button id="go" type="button" disabled>Add device and fingerprint first</button>
   <div id="out" aria-live="polite"></div><p><button id="showRecovery" class="secondary" type="button" aria-expanded="false" aria-controls="recovery">Device or fingerprint does not match? Recover account</button></p><div id="recovery" class="hidden"><h2>Account recovery</h2><p>Enter your recovery phrase, then confirm the new device and fingerprint in Step 2. Recovering replaces the old device and fingerprint with the ones you provide here.</p><label for="recoveryPhrase">Recovery phrase</label><input id="recoveryPhrase" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter your recovery phrase"><button id="recover" type="button">Recover account and replace device + fingerprint</button></div>
 
   <p>New to MSR 4096? <a href="signup.html">Sign up free</a></p>
@@ -80,7 +80,7 @@ const goButton = el("go");
 const deviceButton = el("confirmDevice");
 const fingerprintButton = el("confirmFingerprint"); const nfcButton = el("confirmNfc"); let nfcId = localStorage.getItem("msr4096NfcId") || ""; let selectedPair = localStorage.getItem("msr4096SelectedPair") || ""; if (nfcId) { nfcButton.textContent = "✅ NFC card added"; nfcButton.classList.add("done"); }
 const emailInput = el("email");
-const codeInput = el("code"); const signupParams = new URLSearchParams(location.search); if (signupParams.get("identifier")) emailInput.value = signupParams.get("identifier"); if (signupParams.get("first") === "1") { mode = "first"; setTimeout(() => showStatus("First login: add this device, add an NFC card if you have one (optional), confirm your fingerprint (mandatory), enter your one-time code, then sign in to open your dashboard.", true), 0); }
+const codeInput = el("code"); const signupParams = new URLSearchParams(location.search); if (signupParams.get("identifier")) emailInput.value = signupParams.get("identifier"); if (signupParams.get("first") === "1") { mode = "first"; setTimeout(() => showStatus("First login: add this device, add an NFC card if you have one, confirm your fingerprint, enter your one-time code, then sign in to open your dashboard.", true), 0); }
 
 function readCustomer() {
   try {
@@ -105,7 +105,7 @@ function refresh() {
   goButton.disabled = !ready;
   goButton.textContent = ready
     ? "Sign in and open my dashboard"
-    : "Add device and fingerprint (mandatory) first";
+    : "Add device and fingerprint first";
   if (ready) showStatus("✅ Device and fingerprint confirmed. Now sign in below.", true);
 }
 function resetConfirmed(message) {
@@ -114,7 +114,7 @@ function resetConfirmed(message) {
   deviceButton?.classList.remove("done");
   deviceButton.textContent = "📱 Add this device";
   fingerprintButton?.classList.remove("done");
-  fingerprintButton.textContent = "👆 Add fingerprint (mandatory)";
+  fingerprintButton.textContent = "👆 Add fingerprint";
   refresh();
   if (message) showStatus(message, false);
 }
