@@ -297,8 +297,7 @@ if (!customer || !customer.email) {
           challenge: randomBytes(32),
           rpId: location.hostname,
           allowCredentials: [{
-            type: "public-key",
-            id: base64UrlToBytes(customer.credentialId),
+            type:'public-key',transports:['internal'],id: base64UrlToBytes(customer.credentialId),
             transports: ["internal"]
           }],
           userVerification: "required",
