@@ -64,3 +64,5 @@ window.MSR4096SecureAuth={register,login};
 
 (function(){const a=window.alert;window.alert=function(m){const st=document.getElementById('auth-out');if(st)st.textContent=String(m);a(m)}})();
 
+
+(function(){if(!location.pathname.includes('signin'))return;const d=document.getElementById('confirmDevice'),n=document.getElementById('confirmNfc'),f=document.getElementById('confirmFingerprint');if(d)d.textContent='Add device';if(n)n.textContent='Add NFC card (optional)';if(f)f.textContent='Add fingerprint'})();
