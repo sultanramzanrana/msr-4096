@@ -16,7 +16,7 @@ website, plugin or enterprise system.
 
 ## Pricing
 
-- **Personal — $49 one-time.** One person, one device, file and
+- **Personal — $49 one-time.** One person, 1 phone, 1 laptop, 1 tablet, 1 desktop, file and
   account lock.
 - **Company / App — $499/month.** License for your app or website,
   a separate verification code for every customer.
