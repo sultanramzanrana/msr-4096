@@ -83,12 +83,12 @@
         <label class="choice">
           <input type="radio" name="verificationType" value="company">
           <strong>Company</strong>
-          <span><b>1–1,000 humans</b><br>For a company, app, website or team.</span>
+          <span><b>1–1,000 devices</b><br>For a company, app, website or team.</span>
         </label>
         <label class="choice">
           <input type="radio" name="verificationType" value="enterprise">
           <strong>Enterprise</strong>
-          <span><b>1,001–unlimited humans</b><br>For banks and large organisations.</span>
+          <span><b>1,001–unlimited devices</b><br>For banks and large organisations.</span>
         </label>
       </div>
       <p class="status" id="typeStatus" aria-live="polite"></p>
@@ -117,7 +117,7 @@
   </div>
 
   <p><a href="index.html">MSR 4096 home</a> · <a href="signup.html">Sign up</a> · <a href="signin.html">Sign in</a></p>
-<section class="card"><h2>Pricing and selling plans</h2><p>After signup, choose a plan and upgrade when you need to verify more humans.</p><div class="choices"><div class="choice"><strong>Person — $49 one-time</strong><span>Verify 1 human.</span><p><a class="button" href="signup.html">Buy / Upgrade Person</a></p></div><div class="choice"><strong>Company — $499/month</strong><span>Verify 1-1000 humans.</span><p><a class="button" href="signup.html">Buy / Upgrade Company</a></p></div><div class="choice"><strong>Enterprise — from $4,999/month</strong><span>Verify 1001-unlimited humans.</span><p><a class="button" href="signup.html">Buy / Upgrade Enterprise</a></p></div></div></section><section class="card" id="recoveryPhraseCard"><h2>Your recovery phrase (12 words)</h2><p><strong id="recoveryPhraseText"></strong></p><p class="warning">Save this recovery phrase now and keep it safe. Anyone with these 12 words can recover your account.</p></section></main>
+<section class="card"><h2>Pricing and selling plans</h2><p>After signup, choose a plan and upgrade when you need to verify more devices.</p><div class="choices"><div class="choice"><strong>Person — $49 one-time</strong><span>Verify 1 device.</span><p><a class="button" href="signup.html">Buy / Upgrade Person</a></p></div><div class="choice"><strong>Company — $499/month</strong><span>Verify 1-1000 devices.</span><p><a class="button" href="signup.html">Buy / Upgrade Company</a></p></div><div class="choice"><strong>Enterprise — from $4,999/month</strong><span>Verify 1001-unlimited devices.</span><p><a class="button" href="signup.html">Buy / Upgrade Enterprise</a></p></div></div></section><section class="card" id="recoveryPhraseCard"><h2>Your recovery phrase (12 words)</h2><p><strong id="recoveryPhraseText"></strong></p><p class="warning">Save this recovery phrase now and keep it safe. Anyone with these 12 words can recover your account.</p></section></main>
 
 <script>
 "use strict";
@@ -126,13 +126,13 @@ const PLAN_LABELS = {
   free: "Free",
   personal: "Person — 1 human",
   person: "Person — 1 human",
-  company: "Company — 1–1,000 humans",
-  enterprise: "Enterprise — 1,001–unlimited humans"
+  company: "Company — 1–1,000 devices",
+  enterprise: "Enterprise — 1,001–unlimited devices"
 };
 const TYPE_LABELS = {
   person: "Person — 1 human",
-  company: "Company — 1–1,000 humans",
-  enterprise: "Enterprise — 1,001–unlimited humans"
+  company: "Company — 1–1,000 devices",
+  enterprise: "Enterprise — 1,001–unlimited devices"
 };
 
 function readCustomer() {
