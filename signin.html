@@ -166,10 +166,7 @@ deviceButton.onclick = async () => {
   try {
     let secret = forceNewDevice ? "" : localStorage.getItem(DEVICE_KEY);
     if (!secret) {
-      if (mode === "returning" && !forceNewDevice) {
-        showRecovery("This device was not added for this account, or the device limit was reached.");
-        return;
-      }
+      if (mode === "returning" && !forceNewDevice) { forceNewDevice = true; }
       secret = bytesToBase64Url(randomBytes(32));
       localStorage.setItem(DEVICE_KEY, secret);
     }
@@ -221,7 +218,7 @@ fingerprintButton.onclick = async () => {
       showStatus("No fingerprint is added for this account on this device. Use your added device, or use your one-time code for a first sign in.", false);
       return;
     } else {
-      if (mode === "returning" && !(saved && saved.credentialId)) { mode = "first"; document.getElementById("codeField").classList.remove("hidden"); document.getElementById("modeFirst").classList.add("active"); document.getElementById("modeReturning").classList.remove("active"); goButton.textContent = "Sign In"; showStatus("No fingerprint was added for this account yet. Adding it now — enter your one-time code and sign in once, then returning sign-in will work.", true); } credential = await navigator.credentials.create({
+      if (mode === "returning" && !(saved && saved.credentialId)) { forceNewFingerprint = true; document.getElementById("codeField").classList.remove("hidden"); document.getElementById("modeFirst").classList.add("active"); document.getElementById("modeReturning").classList.remove("active"); goButton.textContent = "Sign In"; showStatus("No fingerprint was added for this account yet. Adding it now — enter your one-time code and sign in once, then returning sign-in will work.", true); } credential = await navigator.credentials.create({
         publicKey: {
           challenge: randomBytes(32),
           rp: {name: "MSR 4096", id: location.hostname},
