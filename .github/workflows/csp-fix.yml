@@ -11,31 +11,30 @@ jobs:
       - name: Extract inline scripts and tighten headers
         run: |
           python3 <<'PY'
-          import re, pathlib, sys
+          import re, pathlib
           root = pathlib.Path('.')
-          pages = {
-              'signup.html': ('signup', ''),
-              'signin.html': ('signin', ''),
-              'dashboard.html': ('dashboard', ''),
-              'human/device.html': ('human-device', '../'),
-              'human/nfc.html': ('human-nfc', '../'),
-              'human/fingerprint.html': ('human-fingerprint', '../'),
-          }
           (root / 'js').mkdir(exist_ok=True)
-          for rel, (name, prefix) in pages.items():
-              p = root / rel
+          total = 0
+          for p in sorted(root.rglob('*.html')):
               html = p.read_text(encoding='utf-8')
               blocks = re.findall(r'<script>(.*?)</script>', html, flags=re.S)
-              assert len(blocks) == 1, (rel, len(blocks))
-              js = blocks[0].strip() + '\n'
-              (root / 'js' / (name + '.js')).write_text(js, encoding='utf-8')
-              html = re.sub(r'<script>.*?</script>', '<script src="' + prefix + 'js/' + name + '.js"></script>', html, count=1, flags=re.S)
+              if not blocks:
+                  continue
+              base = '-'.join(p.with_suffix('').parts)
+              prefix = '../' * (len(p.parts) - 1)
+              names = []
+              for i, block in enumerate(blocks, 1):
+                  name = base + '-' + str(i) + '.js'
+                  names.append(name)
+                  (root / 'js' / name).write_text(block.strip() + chr(10), encoding='utf-8')
+                  print('extracted', p, '->', 'js/' + name, len(block))
+              it = iter(names)
+              html = re.sub(r'<script>.*?</script>', lambda m: '<script src="' + prefix + 'js/' + next(it) + '"></script>', html, flags=re.S)
               p.write_text(html, encoding='utf-8')
-              print('extracted', rel, '->', 'js/' + name + '.js', len(js))
-          left = []
-          for p in root.rglob('*.html'):
-              if '<script>' in p.read_text(encoding='utf-8'):
-                  left.append(str(p))
+              total += len(blocks)
+          print('total blocks', total)
+          assert total >= 6
+          left = [str(p) for p in root.rglob('*.html') if '<script>' in p.read_text(encoding='utf-8')]
           assert not left, left
           h = root / '_headers'
           t = h.read_text(encoding='utf-8')
@@ -43,7 +42,10 @@ jobs:
           t = t.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'")
           t = t.replace(', publickey-credentials-create=(self)', '')
           if 'Cross-Origin-Opener-Policy' not in t:
-              t = t.replace('  Referrer-Policy: strict-origin-when-cross-origin\n', '  Referrer-Policy: strict-origin-when-cross-origin\n  Cross-Origin-Opener-Policy: same-origin-allow-popups\n  Cross-Origin-Resource-Policy: same-origin\n')
+              old = '  Referrer-Policy: strict-origin-when-cross-origin' + chr(10)
+              new = old + '  Cross-Origin-Opener-Policy: same-origin-allow-popups' + chr(10) + '  Cross-Origin-Resource-Policy: same-origin' + chr(10)
+              assert old in t
+              t = t.replace(old, new)
           assert 'unsafe-inline' not in t.split('script-src')[1].split(';')[0]
           h.write_text(t, encoding='utf-8')
           print(t)
