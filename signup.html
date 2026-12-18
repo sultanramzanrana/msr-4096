@@ -27,7 +27,7 @@
   .step{color:#f5c542;font-weight:800}
 </style>
 <style>body{background:linear-gradient(135deg,#1d4ed8 0%,#7c3aed 48%,#0891b2 100%)!important;background-attachment:fixed!important;color:#fff!important}h1,h2{color:#fde68a!important}p{color:#eff6ff!important}a{color:#fef08a!important}button{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#111827!important;box-shadow:0 8px 22px rgba(245,158,11,.45)}button.secondary{background:rgba(255,255,255,.92)!important;color:#1e3a8a!important}button.done{background:#22c55e!important;color:#052e16!important}input,select{background:#fff!important;color:#111827!important;border:2px solid #7dd3fc!important}#status,#out{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important}.step{color:#fde68a!important}</style></head>
-<body>
+<link rel="stylesheet" href="theme.css"></head><body>
 <main>
   <h1>Sign Up Free — MSR 4096</h1>
   <p>Add this device and your fingerprint first. After signup, your dashboard will show your <strong>one-time code</strong> and your <strong>recovery phrase</strong>. The code signs you in one time only. After that, sign in and sign out with this device and your fingerprint.</p>
@@ -36,7 +36,7 @@
   <label for="name">Name</label>
   <input id="name" autocomplete="name">
   <label for="email">Email</label>
-  <input id="email" type="email" autocomplete="email" placeholder="you@example.com"><label for="phone">Phone number</label><input id="phone" type="tel" autocomplete="tel" placeholder="+971 50 000 0000"><label for="username">Username</label><input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Choose a username">
+  <input id="email" type="email" autocomplete="email" placeholder="you@example.com"><label for="phone">Phone number</label><input id="phone" type="tel" autocomplete="tel" placeholder="+971 50 000 0000"><label for="username">Username</label><input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Choose a username" autocomplete="username"><div id="usernameStatus" aria-live="polite"></div>
 
   <h2><span class="step">Step 2.</span> Add this device and fingerprint</h2>
   <p>Both are required. Signup stays locked until this device and your fingerprint are added.</p>
@@ -237,5 +237,5 @@ goButton.onclick = async () => {
 };
 refresh();
 </script>
-</body>
+<script>(function(){var input=document.getElementById('username');var box=document.getElementById('usernameStatus');var go=document.getElementById('go');if(!input||!box)return;var timer=null;var seq=0;var endpoints=['/check-username','/username-available','/username-check','/availability','/check'];function show(text,color,taken){box.textContent=text;box.style.color=color;input.style.borderColor=color;input.setCustomValidity(taken?'This username is taken. Please choose another username.':'');if(go&&taken)go.disabled=true;}function readyToCreate(){var d=document.getElementById('addDevice');var f=document.getElementById('addFingerprint');return d&&f&&d.classList.contains('done')&&f.classList.contains('done');}async function check(username,mySeq){for(var i=0;i<endpoints.length;i++){try{var r=await fetch('https://msr-4096.sultanramzanrana.workers.dev'+endpoints[i],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:username,identifier:username,checkOnly:true,action:'check-username'})});if(mySeq!==seq)return;if(r.status===404||r.status===405||r.status===501)continue;var data=await r.json().catch(function(){return{};});if(mySeq!==seq)return;var msg=String(data.error||data.message||'');if(r.status===409||data.available===false||data.isAvailable===false||data.taken===true||data.exists===true||/taken|already exists|already registered/i.test(msg)){show('✕ Username taken: '+username+'. Please choose another username.','#fca5a5',true);return;}if(data.available===true||data.isAvailable===true||data.taken===false||data.exists===false||r.ok){show('✓ Username available: '+username,'#86efac',false);if(go&&readyToCreate())go.disabled=false;return;}show('Could not check this username right now. It will be checked when you create your account.','#fde68a',false);return;}catch(e){if(mySeq!==seq)return;}}show('Could not check this username right now. It will be checked when you create your account.','#fde68a',false);}input.addEventListener('input',function(){var username=input.value.trim();seq++;clearTimeout(timer);input.setCustomValidity('');if(!username){box.textContent='';return;}if(username.length<3){show('Username must be at least 3 characters.','#fde68a',false);return;}if(!/^[a-zA-Z0-9_.-]+$/.test(username)){show('Use only letters, numbers, dots, dashes, or underscores.','#fca5a5',true);return;}show('Checking username availability...','#e0f2fe',false);var mySeq=seq;timer=setTimeout(function(){check(username,mySeq);},450);});})();</script></body>
 </html>
