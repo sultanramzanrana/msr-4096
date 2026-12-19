@@ -32,7 +32,7 @@ if(url.pathname==='/tiers'||url.pathname==='/pricing')return json({ok:true,tiers
 if(url.pathname==='/check-username'){const u=(url.searchParams.get('username')||'').toLowerCase();const ex=u?await get(env,'user:'+u):null;const reserved=['admin','msr4096','msr-4096','support','root'].includes(u);return json({ok:true,available:!ex&&!reserved,username:u})}
 // API protection: per-IP rate limit on auth paths
 if(url.pathname.startsWith('/auth/')){const ip=req.headers.get('cf-connecting-ip')||'unknown';const k='iprl:'+await hashHex(ip);const n=(await get(env,k))||0;if(n>=120)return json({ok:false,error:'rate limited'},429);await put(env,k,n+1,60)}
-const body=req.method==='POST'?await req.json().catch(()=>({})):{};
+const body=req.method==='POST'?await req.json().catch(()=>({})):{};if(url.pathname==='/auth/recover'&&req.method==='POST'){try{const rid=String(body.username||body.identifier||'').trim().toLowerCase();const stub=env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName('rec:'+rid+':'+(req.headers.get('cf-connecting-ip')||'unknown')));const rr=await stub.fetch('https://rl/hit',{method:'POST',body:JSON.stringify({key:'rec'})});const rj=await rr.json();if(rj.limited)return json({ok:false,error:'too many recovery attempts, try later'},429);}catch(e){}}
 if(url.pathname==='/auth/register/options'&&req.method==='POST'){
 let username=String(body.username||'').trim().toLowerCase(),email=String(body.email||'').trim().toLowerCase(),name=String(body.name||'').trim();
 if(!/^[a-z0-9_.-]{3,32}$/.test(username)||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return json({ok:false,error:'invalid username or email'},400);
