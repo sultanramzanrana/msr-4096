@@ -2,7 +2,7 @@
 // 24-hour delay, and 72-hour post-recovery freeze.
 // Ready-in-coder module. Wire into Worker routes only after approval to deploy.
 export const RECOVERY_DELAY_MS = 24 * 60 * 60 * 1000;
-export const RECOVERY_FREEZE_MS = 72 * 60 * 60 * 1000;
+export const RECOVERY_FREEZE_MS = 72 * 60 * 60 * 1000; export const RECOVERY_HASH_ALGORITHM = 'SHA-512'; export const RECOVERY_APPROVERS_REQUIRED = 2; export const RECOVERY_APPROVERS_TOTAL = 3;
 
 export function normalizePhrase(value) {
   return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
@@ -62,7 +62,7 @@ export async function cancelPendingRecovery({ store, accountId, ownerSignedIn, n
   return { cancelled: true, message: 'Pending recovery cancelled. The new device was not activated.' };
 }
 
-export async function approvePendingRecovery({ store, accountId, ownerSignedIn, now = Date.now() }) {
+export async function approvePendingRecovery({ store, accountId, ownerSignedIn, fingerprintVerified, explicitApproval, now = Date.now() }) { if (!fingerprintVerified) throw new Error('Verify with fingerprint on your existing device first.'); if (!explicitApproval) throw new Error('Tap the final Approve button to authorize. Fingerprint alone does not authorize recovery.');
   if (!ownerSignedIn) throw new Error('Sign in on your existing device to approve this recovery.');
   const pending = await getPendingRecovery({ store, accountId });
   if (!pending) throw new Error('No pending recovery to approve.');
@@ -76,7 +76,7 @@ export async function activateDueRecovery({ store, accountId, now = Date.now() }
   return complete({ store, pending, now, via: 'delay-expiry' });
 }
 
-export async function assertSensitiveChangeAllowed({ store, accountId, now = Date.now() }) {
+export function backupApprovalsSufficient(approvals) { return [...new Set(approvals || [])].length >= RECOVERY_APPROVERS_REQUIRED; } export async function recordBackupApproval({ store, accountId, approverId, now = Date.now() }) { const pending = await getPendingRecovery({ store, accountId }); if (!pending) throw new Error('No pending recovery.'); pending.approvals = [...new Set([...(pending.approvals || []), approverId])]; await set(store, pendingKey(accountId), pending); await audit(store, accountId, 'backup-approval', now); return { approvals: pending.approvals, sufficient: backupApprovalsSufficient(pending.approvals), required: RECOVERY_APPROVERS_REQUIRED, total: RECOVERY_APPROVERS_TOTAL }; } export async function assertSensitiveChangeAllowed({ store, accountId, now = Date.now() }) {
   const freezeUntil = await get(store, freezeKey(accountId));
   if (freezeUntil && now < freezeUntil) {
     throw new Error('Plan, payment, and sensitive changes are paused for 72 hours after recovery. Normal sign-in and dashboard viewing still work.');
