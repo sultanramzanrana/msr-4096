@@ -7,6 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: for f in js/*.js support-chat.js worker/src/index.js; do echo $f; node --check $f; done
       - run: node tests/recovery-harness.mjs
+        
 
 
 
@@ -16,3 +17,4 @@ jobs:
 
 
 
+      - run: node tests/kv-writes-harness.mjs
