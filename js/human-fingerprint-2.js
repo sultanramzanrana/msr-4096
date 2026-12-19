@@ -23,7 +23,7 @@ el("enroll").onclick = async () => {
 };
 el("go").onclick = async () => {
   try {
-    const credB64 = localStorage.getItem(STORE + "-cred");
+    if (!el("secret").value.trim()) throw new Error("Enter your secret first, then tap Generate code with fingerprint."); const credB64 = localStorage.getItem(STORE + "-cred");
     if (!credB64) throw new Error("Create a passkey first");
     await navigator.credentials.get({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
