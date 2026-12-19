@@ -5,7 +5,7 @@
   var API = 'https://msr-4096.sultanramzanrana.workers.dev';
   function $(id) { return document.getElementById(id); }
   function show(id, on) { var el = $(id); if (el) el.classList.toggle('hidden', !on); }
-  function set(id, v) { var el = $(id); if (el) el.textContent = v || 'Not provided'; }
+  function set(id, v) { var el = $(id); if (!el) return; var f = el.closest ? el.closest('.field') : null; if (v == null || v === '') { if (f) f.classList.add('hidden'); el.textContent = ''; } else { if (f) f.classList.remove('hidden'); el.textContent = v; } }
   function status(msg) { var el = $('dashStatus'); if (el) el.textContent = msg || ''; }
   function token() {
     try { return sessionStorage.getItem('msr4096_session') || localStorage.getItem('msr_token') || ''; } catch (e) { return ''; }
@@ -39,7 +39,7 @@
     var w = $('welcome'); if (w) w.textContent = 'Welcome' + (u.name ? ', ' + u.name : '') + '.';
     set('customerName', u.name); set('customerEmail', u.email); set('customerPhone', u.phone);
     set('customerUsername', u.username); set('customerPlan', u.tier || u.plan || 'Personal');
-    set('customerDevice', u.devices_registered != null ? String(u.devices_registered) + ' registered' : '');
+    set('customerDevice', u.devices_registered != null ? String(u.devices_registered) + ' registered' : ''); set('customerDate', u.created_at ? new Date(u.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''); set('customerFingerprint', (u.passkey_registered || u.devices_registered > 0) ? 'Registered \u2713' : '');
     referral(u); status('');
   }
   function load() {
