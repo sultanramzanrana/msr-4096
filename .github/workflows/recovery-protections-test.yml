@@ -1,0 +1,13 @@
+name: recovery-protections-test
+on:
+  push:
+    branches: [recovery-protections-ready]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node tests/recovery-protections-harness.mjs
