@@ -8,7 +8,7 @@
   function set(id, v) { var el = $(id); if (!el) return; var f = el.closest ? el.closest('.field') : null; if (v == null || v === '') { if (f) f.classList.add('hidden'); el.textContent = ''; } else { if (f) f.classList.remove('hidden'); el.textContent = v; } }
   function status(msg) { var el = $('dashStatus'); if (el) el.textContent = msg || ''; }
   function token() {
-    try { return sessionStorage.getItem('msr4096_session') || localStorage.getItem('msr_token') || ''; } catch (e) { return ''; }
+    try { localStorage.removeItem('msr_token'); localStorage.removeItem('msr4096_token'); return sessionStorage.getItem('msr4096_session') || sessionStorage.getItem('msr4096_token') || sessionStorage.getItem('msr_token') || ''; } catch (e) { return ''; }
   }
   function localProfile() {
     try { return JSON.parse(localStorage.getItem('msr4096_user') || sessionStorage.getItem('msr4096_profile') || '{}'); } catch (e) { return {}; }
