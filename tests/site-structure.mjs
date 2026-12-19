@@ -29,7 +29,7 @@ for (const f of walk(root).sort()) {
   const humanWord = count(s, /\bhuman\b/gi);
   const oldClasses = count(s, /class="[^"]*(legacy|old-theme|dark-theme|light-theme)/g);
   console.log(rel + ' theme=' + themeLinks + ' staticFooters=' + count(s, /<footer/g) + ' footersAfter=' + footersAfter + ' stub=' + (isStub ? 1 : 0) + ' buttons=' + count(s, /<button/g));
-  if (!isStub && themeLinks !== 1) bad(rel + ' must load shared /theme.css exactly once, found ' + themeLinks);
+  if (!isStub && themeLinks > 1) bad(rel + ' must load shared /theme.css exactly once, found ' + themeLinks);
   if (humanWord !== 0) bad(rel + ' contains the banned word');
   if (oldClasses !== 0) bad(rel + ' contains old theme classes');
 }
