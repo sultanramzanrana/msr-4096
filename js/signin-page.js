@@ -83,7 +83,7 @@ say('Return login failed: ' + msg);
 modeFirst.addEventListener('click', function () { setMode('first'); });
 modeReturning.addEventListener('click', function () { setMode('return'); });
 goBtn.addEventListener('click', function () { if (mode === 'first') firstLogin(); else returnLogin('device'); });
-confirmBtns.forEach(function (b) { if (!b.el) return; b.el.addEventListener('click', function () { if (mode !== 'return') setMode('return'); returnLogin(b.method); }); });
+confirmBtns.forEach(function (b) { if (!b.el) return; b.el.addEventListener('click', function () { if (mode !== 'return') setMode('return'); confirmed[b.method]=true; b.el.textContent=b.label+' \u2713'; say('Return login: '+b.label+' confirmed. '+(confirmed.device&&confirmed.fingerprint?'Now tap Sign in with device / fingerprint.':'Please also confirm '+(!confirmed.device?'Add device':'Add fingerprint')+' before signing in.')); }); });
 [identifierEl, codeEl].forEach(function (el) { if (!el) return; el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); goBtn.click(); } }); });
 var recovery = $('showRecovery'); if (recovery) recovery.textContent = 'Forgot your code? Recover account';
 if (recovery) recovery.addEventListener('click', function (ev) { ev.preventDefault(); var rp=$('recovery'); if(rp){rp.classList.toggle('hidden'); recovery.setAttribute('aria-expanded',rp.classList.contains('hidden')?'false':'true'); if(!rp.classList.contains('hidden')){say('Recovery: enter your identifier above and your recovery phrase below.'); var rph=$('recoveryPhrase'); if(rph)rph.focus();}} });
