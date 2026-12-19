@@ -62,7 +62,7 @@
       })
       .catch(function (e) { signedOut('Could not reach the server to load your account: ' + (e && e.message ? e.message : 'network error') + '. Please sign in again.'); });
   }
-  var out = $('startSignOut');
+  function signOutNow(btn){if(btn){btn.disabled=true;btn.textContent='Signing out...';}status('Signing out...');var t=token();function go(){try{sessionStorage.removeItem('msr4096_session');sessionStorage.removeItem('msr4096_username');sessionStorage.removeItem('msr4096_profile');sessionStorage.removeItem('msr4096Session');localStorage.removeItem('msr_token');localStorage.removeItem('msr4096_token');localStorage.removeItem('msr4096_user');localStorage.removeItem('msr4096Customer');}catch(e){}signedOut('Signed out. Taking you to sign in...');setTimeout(function(){window.location.href='signin.html?mode=return';},500);}if(t){fetch(API+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).then(go).catch(go);}else{go();}} ['startSignOut','finishSignOut','confirmDevice','confirmNfc','confirmFingerprint'].forEach(function(id){var b=$(id);if(b){b.disabled=false;b.addEventListener('click',function(){signOutNow(b);});}}); var cp0=$('copyReferral');if(cp0&&!cp0.onclick)cp0.onclick=function(){var s=$('referralStatus');if(s)s.textContent='Sign in first, then your referral link will be ready to copy.';}; var sh0=$('shareReferral');if(sh0&&(!sh0.getAttribute('href')||sh0.getAttribute('href')==='#'))sh0.href='https://wa.me/?text='+encodeURIComponent('Protect your accounts with MSR 4096 - free for personal use. Sign up: https://msr-4096.pages.dev/signup'); var out = $('startSignOut');
   if (out) out.onclick = function () {
     try {
       sessionStorage.removeItem('msr4096_session'); sessionStorage.removeItem('msr4096_username');
@@ -70,7 +70,7 @@
       localStorage.removeItem('msr_token'); localStorage.removeItem('msr4096_user');
       localStorage.removeItem('msr4096Customer');
     } catch (e) {}
-    signedOut('Signed out on this device.');
+    
   };
   load();
 })();
