@@ -44,3 +44,12 @@ header h1,header h2,nav h1,nav h2,.brand h1,.brand h2{border:0!important;box-sha
 /* Security check box same width as other homepage boxes */
 section:has(>h2),div:has(>h2){}
 #security-results,section:has(a[href*="securityheaders"]),div:has(>h2):has(a[href*="securityheaders"]){width:100%!important;max-width:none!important;margin:24px 0!important;padding:28px!important;box-sizing:border-box!important}
+
+
+/* Homepage design system: single shared footer + support + responsive */
+footer.site-footer,footer{max-width:760px;margin:28px auto 96px!important;padding:22px!important;text-align:center;background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.55)!important;border-radius:16px!important;box-shadow:0 18px 45px rgba(15,23,42,.35);backdrop-filter:blur(10px);color:#eff6ff!important}
+footer.site-footer nav{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 12px!important}
+footer.site-footer a{color:#fef08a!important;font-weight:700;text-decoration:none}
+footer.site-footer p{margin:0!important;color:#eff6ff!important}
+.support-btn,#supportButton,#support-chat-button{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#000!important;border:0!important;border-radius:999px!important;font-weight:800!important;box-shadow:0 10px 28px rgba(15,23,42,.35)!important}
+@media(max-width:640px){body{padding:14px!important}body>*{max-width:100%!important}main,.card,article{padding:20px!important;border-radius:14px!important}h1{font-size:26px!important}h2{font-size:21px!important}footer.site-footer,footer{margin:20px auto 88px!important;padding:18px 14px!important}footer.site-footer nav{gap:8px 12px}}

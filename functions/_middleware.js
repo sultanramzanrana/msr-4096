@@ -1,30 +1,46 @@
-// Adds Terms / Privacy / Refund footer links to every HTML page.
-// The legal pages themselves already contain the same footer, so they are skipped.
-const LEGAL_PATHS = new Set([
-  "/terms", "/terms.html", "/privacy", "/privacy.html", "/refund", "/refund.html"
-]);
-
-const LEGAL_INNER =
-  '<nav aria-label="Legal" style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap">'
-  + '<a href="/terms" style="color:#ffd66b">Terms</a>'
-  + '<a href="/privacy" style="color:#ffd66b">Privacy</a>'
-  + '<a href="/refund" style="color:#ffd66b">Refund</a>'
-  + '<a href="mailto:sultanramzanrana@muse.ai" style="color:#ffd66b">Support</a>'
-  + '</nav>'
-  + '<div style="padding-bottom:90px"></div>'
-  ; const FOOTER = '<footer class="msr-legal-footer" style="text-align:center;padding:28px 18px 40px;color:#b9c4d8;font-family:Inter,system-ui,sans-serif;line-height:1.7">' + LEGAL_INNER + '<p style="text-align:center">© 2026 Sultan Ramzan, operating MSR 4096</p></footer>';
+// Exactly ONE footer per HTML page: any static <footer> is removed and the
+// single shared footer below is injected before </body>. Also guarantees the
+// shared theme.css and support script are present (static links preferred).
+const FOOTER =
+  '<footer class="site-footer">' +
+  '<nav aria-label="Site">' +
+  '<a href="/">Home</a>' +
+  '<a href="/blog">Blogs</a>' +
+  '<a href="/signup">Sign up</a>' +
+  '<a href="/signin">Sign in</a>' +
+  '<a href="/terms">Terms</a>' +
+  '<a href="/privacy">Privacy</a>' +
+  '<a href="/refund">Refund</a>' +
+  '<a href="/security-tests">Security tests</a>' +
+  '<a href="mailto:sultanramzanrana@muse.ai">Support</a>' +
+  '</nav>' +
+  '<p>\u00a9 2026 MSR 4096 \u00b7 Sultan Ramzan. All rights reserved.</p>' +
+  '</footer>';
 
 export async function onRequest(context) {
   const response = await context.next();
   try {
-    const url = new URL(context.request.url);
-    if (LEGAL_PATHS.has(url.pathname)) return response;
     const type = response.headers.get("content-type") || "";
     if (!type.includes("text/html")) return response;
-    let added = false; return new HTMLRewriter().on("footer", { element(element) { if (!added) { added = true; element.append(LEGAL_INNER, { html: true }); } } })
+    let hasTheme = false;
+    let hasSupport = false;
+    return new HTMLRewriter()
+      .on('link[href*="theme.css"]', { element() { hasTheme = true; } })
+      .on('script[src="/support-chat.js"]', { element() { hasSupport = true; } })
+      .on("footer", { element(element) { element.remove(); } })
+      .on("head", {
+        element(element) {
+          element.onEndTag((end) => {
+            if (!hasTheme) end.before('<link rel="stylesheet" href="/theme.css">', { html: true });
+          });
+        }
+      })
       .on("body", {
         element(element) {
-          element.onEndTag((end) => { if (!added) { added = true; end.before(FOOTER, { html: true }); } });
+          element.onEndTag((end) => {
+            end.before(FOOTER, { html: true });
+            if (!hasSupport) end.before('<script src="/support-chat.js" defer></script>', { html: true });
+          });
         }
       })
       .transform(response);
