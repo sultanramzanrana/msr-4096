@@ -1,1 +1,0 @@
-(function(){try{if(!localStorage.getItem('msr4096Customer'))return;document.querySelectorAll('a[href*="signup"],a[href*="signin"]').forEach(function(a){a.style.display='none'});var e=document.getElementById('emptyState');if(e)e.style.display='none';var l=document.getElementById('lockedState');if(l)l.style.display='none';}catch(e){}})();
