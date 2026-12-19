@@ -19,7 +19,7 @@
     return el;
   }
   function show(msg, stage) { var el = statusEl(); el.textContent = msg; el.dataset.stage = stage || ''; try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
-  function errText(e) { if (!e) return 'unknown error'; return (e.name ? e.name + ': ' : '') + (e.message || String(e)); }
+  function copyBtn(text, label) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:10px;background:#f5c542;color:#000;font-weight:800;font-size:15px;cursor:pointer'; b.addEventListener('click', function () { function ok() { b.textContent = 'Copied \u2713'; setTimeout(function () { b.textContent = label; }, 2000); } function fallback() { var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { b.textContent = 'Copy failed - long-press the text above'; } document.body.removeChild(t); } if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(ok).catch(fallback); } else { fallback(); } }); return b; } function secretBox(title, value, copyLabel, missing) { var box = document.createElement('div'); box.style.cssText = 'margin-top:14px;padding:14px;border:1px solid rgba(255,255,255,.45);border-radius:12px;background:rgba(255,255,255,.08)'; var h = document.createElement('div'); h.textContent = title; h.style.cssText = 'font-weight:800;margin-bottom:8px'; box.appendChild(h); var v = document.createElement('div'); v.textContent = value || missing; v.style.cssText = 'font-family:monospace;font-size:17px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all'; box.appendChild(v); if (value) box.appendChild(copyBtn(value, copyLabel)); return box; } function showSuccess() { var el = statusEl(); el.textContent = ''; el.dataset.stage = 'created'; var h = document.createElement('div'); h.textContent = '\u2713 Account ready. Save both boxes below now - shown once only.'; h.style.cssText = 'font-weight:800;font-size:17px'; el.appendChild(h); el.appendChild(secretBox('One-time code - for First login only, single-use', oneTime, 'Copy one-time code', 'One-time code was not returned by the server. Do not sign out - contact support.')); el.appendChild(secretBox('Recovery phrase - recovery only', recovery, 'Copy recovery phrase', 'Recovery phrase was not returned by the server.')); var a = document.createElement('a'); a.href = '/dashboard'; a.textContent = 'Open dashboard'; a.style.cssText = 'display:block;text-align:center;margin-top:16px;padding:14px;border-radius:10px;background:#f5c542;color:#000;font-weight:800;font-size:16px;text-decoration:none'; el.appendChild(a); try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} } function errText(e) { if (!e) return 'unknown error'; return (e.name ? e.name + ': ' : '') + (e.message || String(e)); }
   function b64u(buf) { var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function ub64(s, field) {
     if (s instanceof ArrayBuffer) return s;
@@ -119,7 +119,7 @@
     } catch (e) { usernameState = 'unknown'; el.textContent = 'Could not check username: ' + errText(e); }
   }
   var done = { device: false, fingerprint: false, nfc: false };
-  var registered = false, busy = false, recovery = '';
+  var registered = false, busy = false, recovery = '', oneTime = '';
   var labels = { device: 'Add device', nfc: 'Add NFC card (optional)', fingerprint: 'Add fingerprint' };
   var btnIds = { device: 'addDevice', nfc: 'addNfc', fingerprint: 'addFingerprint' };
   function paint() {
@@ -143,7 +143,7 @@
       show('Verifying with server...', stage);
       var d = await api('/auth/register/verify', { pendingId: opt.pendingId, challengeId: opt.challengeId, registrationId: opt.registrationId, username: f.username, email: f.email, name: f.name, phone: f.phone, method: kind, kind: kind, credential: credJSON(cred) });
       saveSession(d);
-      recovery = d.recovery_phrase || d.recoveryPhrase || recovery;
+      recovery = d.recovery_phrase || d.recoveryPhrase || recovery;    oneTime = d.one_time_code || d.oneTimeCode || oneTime;
       registered = true;
       return backupNote(cred);
     } catch (e) { throw new Error(labels[kind] + ' failed at ' + stage + ': ' + errText(e)); }
@@ -185,7 +185,7 @@
     if (go) go.addEventListener('click', function (e) {
       e.preventDefault();
       if (!(done.device && done.fingerprint)) { show('Add device and Add fingerprint first - both must show \u2713 before Create free account unlocks.', 'validation-go'); return; }
-      show('Account ready.' + (recovery ? ' SAVE this recovery phrase now (shown once): ' + recovery : '') + ' Open your dashboard: /dashboard', 'created');
+      showSuccess();
     });
     var u = $('username');
     if (u) u.addEventListener('input', function () { clearTimeout(checkTimer); checkTimer = setTimeout(checkUsername, 400); });
