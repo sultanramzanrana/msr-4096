@@ -106,7 +106,7 @@
   async function checkUsername() {
     var u = val('username').toLowerCase(), el = usernameMsgEl();
     if (!u) { usernameState = 'unknown'; el.textContent = ''; return; }
-    if (!/^[a-z0-9_.-]{3,30}$/.test(u)) { usernameState = 'unknown'; el.textContent = 'Username: 3-30 letters, numbers, _ . -'; return; }
+    if (!/^[a-z0-9_.-]{3,30}$/.test(u)) { usernameState = 'unknown'; el.textContent = 'Invalid username: use 3-30 letters, numbers, _ . -'; return; }
     try {
       var r = await fetch(API + '/check-username?username=' + encodeURIComponent(u));
       var d = await r.json();
