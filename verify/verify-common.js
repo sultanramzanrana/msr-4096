@@ -1,4 +1,4 @@
-// MSR 4096 human part — shared live presence-code logic.
+// MSR 4096 fingerprint part — shared live presence-code logic.
 "use strict"; const el = id => document.getElementById(id) || document.createElement("input");
 const MSRHuman = (() => {
   const enc = new TextEncoder();
@@ -36,7 +36,7 @@ const MSRHuman = (() => {
   // Reads the common form fields present on every page.
   function readForm() {
     const secretB64 = el("secret").value.trim();
-    if (!secretB64) throw new Error("Paste the human secret (secret_b64) first");
+    if (!secretB64) throw new Error("Paste the person secret (secret_b64) first");
     return {
       secret: b64ToBytes(secretB64),
       action: el("action").value,

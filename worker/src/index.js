@@ -1,6 +1,6 @@
 // MSR 4096 secure auth worker. KV: MSR96_KV. RP: msr-4096.pages.dev. Spec v2: device-bound, 1h rotating bound sessions, audit, rate limits.
 const RP='msr-4096.pages.dev',ORIGINS=['https://msr-4096.pages.dev'];
-const TIERS={free:{priceUsd:0,billing:'free',humans:1,deviceLimit:1}};
+const TIERS={free:{priceUsd:0,billing:'free',people:1,deviceLimit:1}};
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64u=b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const ub64=s=>{s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};

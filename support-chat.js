@@ -42,7 +42,7 @@
     if (/sign up|signup|register|create account|username|new account/.test(q)) return answers.signup;
     if (/recover|recovery|phrase|lost|forgot|replace.*device|new phone/.test(q)) return answers.recovery;
     if (/log in|login|sign in|signin|one-time|one time|code/.test(q)) return answers.login;
-    if (/contact|email|support|human|help desk/.test(q)) return answers.contact;
+    if (/contact|email|support|fingerprint|help desk/.test(q)) return answers.contact;
     if (/proof|proven|audit|quantum|guarantee|secure|security|badge/.test(q)) return answers.proof; if (/demo|try|test/.test(q)) return answers.proof;
     if (/^(hi|hello|hey)\b/.test(q)) return answers.hello;
     return "I can answer questions about pricing, sign up, login, recovery, and contact email. Try one of the buttons below, or email " + email + ".";

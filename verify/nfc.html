@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>MSR 4096 — NFC</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:sans-serif;max-width:480px;margin:24px auto;padding:0 16px}
+label{display:block;margin:14px 0}input,select{width:100%;padding:12px;font-size:16px;box-sizing:border-box}
+button{width:100%;padding:16px;font-size:18px;margin:8px 0;border-radius:10px}
+#code{font-size:44px;letter-spacing:6px;text-align:center;font-weight:bold;margin:20px 0}</style><link rel="stylesheet" href="../theme.css"><style id="black-button-text">button,.btn,input[type="button"],input[type="submit"]{color:#000 !important}</style></head><body><main><body>
+<script src="../js/registered-nfc-1.js"></script><nav><a href="/">Home</a> · <a href="/#blog">Blogs</a> · <a href="/signin.html">Login</a> · <a href="/signup.html">Sign up free</a></nav><h1>🔐 MSR 4096 — NFC Card</h1>
+<p>Tap the NFC card on the back of the phone to generate a live code. The secret is stored on the card (first time: <b>Write secret to card</b>). Web NFC works only in Android Chrome.</p>
+
+<label>Fingerprint secret (secret_b64, from fingerprint_token_1.json)
+<input id="secret" type="password" autocomplete="off" placeholder="paste here, stays only on this phone"></label>
+<label>Action
+<select id="action"><option value="lock">lock</option><option value="unlock" selected>unlock</option></select></label>
+<label>Challenge (the hex value from the lock/unlock command)
+<input id="challenge" autocomplete="off" placeholder="32 hex characters"></label>
+<label>Window
+<select id="window"><option value="60" selected>60 seconds (personal)</option><option value="30">30 seconds (enterprise)</option></select></label>
+<div id="code" aria-live="polite"></div>
+<p id="expiry"></p><p id="status" aria-live="polite"></p>
+
+<button id="write">1. Write secret to card (first time)</button>
+<button id="go">2. Tap card to generate code</button>
+<script src="verify-common.js"></script>
+<script src="../js/registered-nfc-2.js"></script></main><script src="../support-chat.js" defer></script></body></html>

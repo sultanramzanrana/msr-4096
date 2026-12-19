@@ -11,7 +11,7 @@ el("enroll").onclick = () => {
     el("secret").value = b64;
     el("secret").type = "text";
     localStorage.setItem(STORE, b64);
-    MSRHuman.setStatus("Device secret created. Put the secret_b64 above into human_token_1.json, then close this page.");
+    MSRHuman.setStatus("Device secret created. Put the secret_b64 above into fingerprint_token_1.json, then close this page.");
   } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
 };
 el("go").onclick = async () => {

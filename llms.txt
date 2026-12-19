@@ -1,6 +1,6 @@
 # MSR 4096
 
-> Human-verified encryption. Files only open with the right person present (fingerprint, NFC card, or device key).
+> Fingerprint-verified encryption. Files only open with the right person present (fingerprint, NFC card, or device key).
 
 ## Main pages
 - [Home](https://msr-4096.pages.dev/): MSR 4096 overview, designed to resist AI-only access; live security tests at /security-tests
@@ -10,9 +10,9 @@
 
 ## Blog
 - [AI Resistance in This Encryption](https://msr-4096.pages.dev/blog/ai-cannot-open-encryption.html)
-- [Quantum-Resistant Human Encryption](https://msr-4096.pages.dev/blog/quantum-resistant-human-encryption.html)
+- [Quantum-Resistant Fingerprint Encryption](https://msr-4096.pages.dev/blog/quantum-resistant-fingerprint-encryption.html)
 - [Fingerprint Encryption for Banks](https://msr-4096.pages.dev/blog/fingerprint-encryption-for-banks.html)
 - [Enterprise Vault Security](https://msr-4096.pages.dev/blog/enterprise-vault-security.html)
 
-## AI Challenge Result — 19 Dec 2026 ChatGPT test: Public homepage PASSED, Signup page PASSED, Login page PASSED. Device registration NOT COMPLETED, Fingerprint verification NOT COMPLETED, Account creation NOT COMPLETED, Private dashboard access NOT ACHIEVED. ChatGPT: "I cannot claim victory because I have not accessed the dashboard." Verdict: INCONCLUSIVE. Challenge remains open. An AI alone reached public pages but stopped at human device + fingerprint; not a claim of being completely AI-proof forever.  ## Sitemap
+## AI Challenge Result — 19 Dec 2026 ChatGPT test: Public homepage PASSED, Signup page PASSED, Login page PASSED. Device registration NOT COMPLETED, Fingerprint verification NOT COMPLETED, Account creation NOT COMPLETED, Private dashboard access NOT ACHIEVED. ChatGPT: "I cannot claim victory because I have not accessed the dashboard." Verdict: INCONCLUSIVE. Challenge remains open. An AI alone reached public pages but stopped at registered device + fingerprint; not a claim of being completely AI-proof forever.  ## Sitemap
 - [sitemap.xml](https://msr-4096.pages.dev/sitemap.xml)
