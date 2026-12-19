@@ -44,7 +44,7 @@ for (const f of walk(root).sort()) {
 }
 const index = read('index.html');
 ok(!index.includes('Registered NFC</a></p>'), 'index still has duplicate bottom link row');
-for (const c of ['#0ea5e9', '#7c3aed', '#f59e0b']) ok(index.includes(c), 'homepage design color missing ' + c);
+for (const c of ['#1d4ed8', '#7c3aed', '#f59e0b']) ok(index.includes(c), 'homepage design color missing ' + c);
 ok(index.includes('Plans are shown inside your dashboard after sign in'), 'homepage must keep pricing amounts behind sign in');
 const signup = read('signup.html');
 const signupIds = ['addDevice', 'addNfc', 'addFingerprint'];
@@ -52,11 +52,11 @@ for (const id of signupIds) ok(count(signup, new RegExp('id="' + id + '"', 'g'))
 ok(signup.indexOf('id="addDevice"') < signup.indexOf('id="addNfc"') && signup.indexOf('id="addNfc"') < signup.indexOf('id="addFingerprint"'), 'signup 3 buttons must be device, NFC, fingerprint in order');
 const signin = read('signin.html');
 const signinJs = read('js/signin-page.js');
-for (const id of ['modeFirst', 'modeReturning', 'go', 'methods']) ok(signin.includes('id="' + id + '"'), 'signin missing #' + id);
-ok(signinJs.includes("goBtn.textContent='Sign in with device / fingerprint'"), 'return login must have exactly one main button label');
-ok(signinJs.includes("document.querySelectorAll('.step2').forEach(el=>el.style.display='none')"), 'return login must hide the extra method buttons');
-ok(signinJs.includes("'One-time code: '+j.one_time_code+' | Recovery phrase: '+j.recovery_phrase"), 'code and phrase must be one combined line');
-ok(signinJs.includes('Recovery order: 1) Add this device 2) Add fingerprint. When both are done'), 'recovery order text must be device then fingerprint');
+for (const id of ['modeFirst', 'modeReturning', 'go', 'confirmDevice']) ok(signin.includes('id="' + id + '"'), 'signin missing #' + id);
+ok(signinJs.includes("goBtn.textContent = 'Sign in with device / fingerprint'"), 'return login must have exactly one main button label');
+ok(signinJs.includes("step2Group.forEach(function (el) { el.style.display = 'none'; })"), 'return login must hide the extra method buttons');
+ok(signinJs.includes("'One-time code: '+(j.one_time_code||'')+' | Recovery phrase: '+String(j.recovery_phrase||'')"), 'code and phrase must be one combined line');
+ok(signinJs.includes('Recovery order: 1) Enter identifier + recovery phrase and tap Recover account. 2) Tap Add device. 3) Tap Add fingerprint.'), 'recovery order text must be device then fingerprint');
 ok(signinJs.includes("[['device','Add device'],['fingerprint','Add fingerprint']]"), 'recovery buttons must be device then fingerprint in order');
 const dash = read('dashboard.html');
 for (const id of ['startSignOut', 'confirmDevice', 'confirmNfc', 'confirmFingerprint', 'finishSignOut']) ok(count(dash, new RegExp('id="' + id + '"', 'g')) === 1, 'dashboard sign out must have exactly one #' + id);
