@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Customer Dashboard — MSR 4096</title>
-<meta name="description" content="Your MSR 4096 customer dashboard. See your one-time code, recovery phrase, added device and fingerprint, and pricing plans after sign in.">
+<meta name="description" content="Your MSR 4096 customer dashboard. See your account, referral code and pricing plans after sign in.">
 <meta name="robots" content="noindex,nofollow">
 <style>
   *{box-sizing:border-box}
@@ -38,17 +38,17 @@
   .small{font-size:14px;color:#9fb0e8}
   @media(max-width:560px){body{padding:24px 14px 40px}.card{padding:19px}}
 </style>
-<style>body{background:linear-gradient(135deg,#1d4ed8 0%,#7c3aed 48%,#0891b2 100%)!important;background-attachment:fixed!important;color:#fff!important}h1,h2{color:#fde68a!important}p{color:#eff6ff!important}.card{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.45)!important;box-shadow:0 18px 45px rgba(15,23,42,.35);backdrop-filter:blur(10px)}a{color:#fef08a!important}.button{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#000!important;box-shadow:0 8px 22px rgba(245,158,11,.45)}.button.secondary{background:rgba(255,255,255,.92)!important;color:#1e3a8a!important}input,select{background:#fff!important;color:#000!important;border:2px solid #7dd3fc!important}.status{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important}.note,.small,small{color:#e0f2fe!important}.field,.plan{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.4)!important}.label{color:#bae6fd!important}.code{background:rgba(255,255,255,.16)!important;color:#fef9c3!important;border-color:rgba(255,255,255,.45)!important}</style><script src="js/dashboard-1.js"></script><style id="black-button-text">button,.btn,input[type="button"],input[type="submit"]{color:#000 !important}</style></head>
-<link rel="stylesheet" href="theme.css?v=8"><script src="js/dashboard-2.js"></script></head><body><header style="text-align:center;padding:8px 0 4px"><div style="font-size:34px;font-weight:800;color:#fde68a;letter-spacing:.5px"><a href="/" style="color:inherit;text-decoration:none">MSR 4096</a></div><nav style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 20px"><a href="index.html" style="background:rgba(255,255,255,.92);color:#000!important;font-weight:700;padding:10px 22px;border-radius:10px;text-decoration:none">Home</a><a href="index.html#blog" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#000!important;font-weight:700;padding:10px 22px;border-radius:10px;text-decoration:none;box-shadow:0 8px 22px rgba(245,158,11,.45)">Blogs</a></nav></header>
+<style>body{background:linear-gradient(135deg,#1d4ed8 0%,#7c3aed 48%,#0891b2 100%)!important;background-attachment:fixed!important;color:#fff!important}h1,h2{color:#fde68a!important}p{color:#eff6ff!important}.card{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.45)!important;box-shadow:0 18px 45px rgba(15,23,42,.35);backdrop-filter:blur(10px)}a{color:#fef08a!important}.button{background:linear-gradient(90deg,#f59e0b,#facc15)!important;color:#000!important;box-shadow:0 8px 22px rgba(245,158,11,.45)}.button.secondary{background:rgba(255,255,255,.92)!important;color:#1e3a8a!important}input,select{background:#fff!important;color:#000!important;border:2px solid #7dd3fc!important}.status{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important}.note,.small,small{color:#e0f2fe!important}.field,.plan{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.4)!important}.label{color:#bae6fd!important}.code{background:rgba(255,255,255,.16)!important;color:#fef9c3!important;border-color:rgba(255,255,255,.45)!important}</style><!-- dashboard: one script at end of body --><style id="black-button-text">button,.btn,input[type="button"],input[type="submit"]{color:#000 !important}</style></head>
+<link rel="stylesheet" href="theme.css?v=8"><!-- --></head><body><header style="text-align:center;padding:8px 0 4px"><div style="font-size:34px;font-weight:800;color:#fde68a;letter-spacing:.5px"><a href="/" style="color:inherit;text-decoration:none">MSR 4096</a></div><nav style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 20px"><a href="index.html" style="background:rgba(255,255,255,.92);color:#000!important;font-weight:700;padding:10px 22px;border-radius:10px;text-decoration:none">Home</a><a href="index.html#blog" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#000!important;font-weight:700;padding:10px 22px;border-radius:10px;text-decoration:none;box-shadow:0 8px 22px rgba(245,158,11,.45)">Blogs</a></nav></header>
 <main>
   <h1>MSR 4096 Dashboard</h1>
-  <p class="welcome" id="welcome">Your customer account.</p>
+  <p class="welcome" id="welcome">Your customer account.</p><p class="status" id="dashStatus" aria-live="polite"></p>
 
   <section class="card hidden" id="emptyState">
-    <h2>No customer account found on this device</h2>
-    <p>Sign up free first and add this device and your fingerprint. After signup, this dashboard will show your one-time code and recovery phrase.</p>
-    <a class="button" href="signup.html">Sign up free</a>
-    <p>Already have an account? <a href="signin.html">Sign in</a></p>
+    <h2>Sign in to see your account</h2>
+    <p>You are not signed in on this device. Sign in with your added device and fingerprint to see your account.</p>
+    <a class="button" href="signin.html">Sign in</a>
+    <p>New here? <a href="signup.html">Sign up free</a></p>
   </section>
 
   <section class="card hidden" id="lockedState">
@@ -57,11 +57,11 @@
     <a class="button" href="signin.html">Sign in with device and fingerprint</a>
   </section>
 
-    <section class="card" aria-labelledby="accountTitle">
+    <section class="card hidden" id="accountCard" aria-labelledby="accountTitle">
       <h2 id="accountTitle">Customer account</h2>
       <div class="grid">
        
-        <div class="field"><span class="label">Email</span><span class="value" id="customerEmail">—</span></div><div class="field"><span class="label">Phone</span><span class="value" id="customerPhone">—</span></div><div class="field"><span class="label">Username</span><span class="value" id="customerUsername">—</span></div>
+        <div class="field"><span class="label">Name</span><span class="value" id="customerName">Not provided</span></div><div class="field"><span class="label">Email</span><span class="value" id="customerEmail">—</span></div><div class="field"><span class="label">Phone</span><span class="value" id="customerPhone">—</span></div><div class="field"><span class="label">Username</span><span class="value" id="customerUsername">—</span></div>
         <div class="field"><span class="label">Plan</span><span class="value" id="customerPlan">—</span></div>
         <div class="field"><span class="label">Signed up</span><span class="value" id="customerDate">—</span></div>
         <div class="field"><span class="label">Device</span><span class="value" id="customerDevice">—</span></div>
@@ -69,23 +69,23 @@
       </div>
     </section>
 
-    <section class="card" aria-labelledby="codeTitle">
-      <h2 id="codeTitle">Your one-time code</h2>
-      <div class="secret" id="oneTimeCode">—</div>
-      <p class="warning" id="codeWarning"><strong>Save this code now.</strong> Use it one time only for your first sign in after you sign out. After that, sign in with your device and fingerprint only.</p>
-      <button class="button secondary" id="copyCode" type="button">Copy one-time code</button>
-      <p class="status" id="copyCodeStatus" aria-live="polite"></p>
+    <!-- secrets are shown once at signup only, never on dashboard -->
+      <!-- -->
+      <!-- -->
+      <!-- -->
+      <!-- -->
+      <!-- -->
     </section>
 
-    <section class="card" aria-labelledby="phraseTitle">
-      <h2 id="phraseTitle">Your recovery phrase</h2>
-      <div class="secret" id="recoveryPhrase">—</div>
-      <p class="warning"><strong>Save this phrase somewhere safe and private.</strong> Do not share it with anyone. It is shown here after you sign in on your added device.</p>
-      <button class="button secondary" id="copyPhrase" type="button">Copy recovery phrase</button>
-      <p class="status" id="copyPhraseStatus" aria-live="polite"></p>
+    <!-- -->
+      <!-- -->
+      <!-- -->
+      <!-- -->
+      <!-- -->
+      <!-- -->
     </section>
 
-    <section class="card" aria-labelledby="pricingTitle">
+    <section class="card hidden" id="pricingCard" aria-labelledby="pricingTitle">
       <h2 id="pricingTitle">Pricing and selling plans</h2>
       <div class="plans">
         <div class="plan">
@@ -109,7 +109,7 @@
       </div>
     </section>
 
-    <section class="card" aria-labelledby="referralTitle"><h2 id="referralTitle">Refer friends, earn rewards</h2><p>Personal use of MSR 4096 is <strong>free</strong>. Share your referral link: every friend who signs up with your code gives you credit. <strong>10 referrals = Company plan free for 1 month.</strong></p><p class="label">Your referral code</p><div class="secret" id="referralCode">—</div><p class="label">Your referral link</p><div class="secret" id="referralLink" style="overflow-wrap:anywhere">—</div><div class="buttons"><button class="button" id="copyReferral" type="button">Copy referral link</button><a class="button secondary" id="shareReferral" href="#" target="_blank" rel="noopener">Share on WhatsApp</a></div><p class="status" id="referralStatus" aria-live="polite"></p></section><section class="card" aria-labelledby="signOutTitle">
+    <section class="card hidden" id="referralCard" aria-labelledby="referralTitle"><h2 id="referralTitle">Refer friends, earn rewards</h2><p>Personal use of MSR 4096 is <strong>free</strong>. Share your referral link: every friend who signs up with your code gives you credit. <strong>10 referrals = Company plan free for 1 month.</strong></p><p class="label">Your referral code</p><div class="secret" id="referralCode">—</div><p class="label">Your referral link</p><div class="secret" id="referralLink" style="overflow-wrap:anywhere">—</div><div class="buttons"><button class="button" id="copyReferral" type="button">Copy referral link</button><a class="button secondary" id="shareReferral" href="#" target="_blank" rel="noopener">Share on WhatsApp</a></div><p class="status" id="referralStatus" aria-live="polite"></p></section><section class="card hidden" id="signOutCard" aria-labelledby="signOutTitle">
       <h2 id="signOutTitle">Sign out</h2>
       <p>Sign out with your added device and fingerprint. Your account, device and fingerprint stay added for your next sign in.</p>
       <button class="button" id="startSignOut" type="button">Sign out</button>
@@ -122,6 +122,6 @@
   <p><a href="index.html">MSR 4096 home</a> · <a href="signup.html">Sign up</a> · <a href="signin.html">Sign in</a></p>
 </main>
 
-<script src="js/dashboard-3.js"></script>
-<script src="js/dashboard-4.js"></script><script src="js/dashboard-5.js"></script><script src="support-chat.js?v=2" defer></script><script src="js/dashboard-6.js"></script></body>
+<script src="js/dashboard-page.js?v=1"></script>
+<!-- --><!-- --><script src="support-chat.js?v=2" defer></script><!-- --></body>
 </html>
