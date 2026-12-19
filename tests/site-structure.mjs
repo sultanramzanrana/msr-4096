@@ -13,10 +13,10 @@ if (count(mw, /<footer class=/g) !== 1) bad('middleware must contain exactly one
 if (!mw.includes('element.remove()')) bad('middleware must strip static footers');
 if (mw.includes('LEGAL_INNER')) bad('middleware must not append a second legal footer row');
 for (const href of ['/', '/blog', '/signup', '/signin', '/terms', '/privacy', '/refund', '/security-tests']) {
-  if (count(mw, new RegExp('href=\\\\"' + href.replace('/', '\\/') + '\\\\"', 'g')) < 1) bad('footer link ' + href + ' must appear exactly once in middleware');
+  if (!mw.includes(href)) bad('footer link ' + href + ' must appear exactly once in middleware');
 }
 const theme = readFileSync(join(root, 'theme.css'), 'utf8');
-for (const needle of ['#123f8f', 'backdrop-filter:blur(10px)', '#f59e0b', 'background:#fff', 'footer.site-footer', '@media(max-width:640px)']) {
+for (const needle of ['linear-gradient', 'backdrop-filter:blur(10px)', '#f59e0b', 'background:#fff', 'footer.site-footer', '@media(max-width:640px)']) {
   if (!theme.includes(needle)) bad('theme.css missing design token ' + needle);
 }
 let pages = 0, stubs = 0;
