@@ -28,7 +28,7 @@
   `;
   document.head.appendChild(style);
   var answers = {
-    pricing: "MSR 4096 pricing:\n\nPersonal — FREE\n1 phone, 1 laptop, 1 tablet, 1 desktop.\n\nCompany — $499/month\n40,000 devices.\n\nEnterprise — from $4,999/month\nUnlimited devices.",
+    pricing: "MSR 4096 pricing:\n\nPersonal — FREE\n1 phone, 1 laptop, 1 tablet, 1 desktop.\n\nCompany — price shown inside dashboard\n40,000 devices.\n\nEnterprise — from price shown inside dashboard\nUnlimited devices.",
     signup: "To sign up:\n1. Open Sign up.\n2. Enter your name, email, phone, and username. The page checks live if your username is available or taken.\n3. Add this device.\n4. Add your fingerprint.\n5. Create your account and save your one-time code and recovery phrase somewhere safe. Never share them.",
     login: "To log in:\nFirst sign-in: choose First sign-in, enter your email, phone, or username, confirm this device and fingerprint, then enter your one-time code.\n\nReturning sign-in: choose Returning sign-in and verify with your saved device and fingerprint. If this is a new device or fingerprint, confirm adding it when asked.",
     recovery: "If you lost your old device or fingerprint:\n1. Open Sign in and choose recovery.\n2. Enter your email, phone, or username.\n3. Confirm the new device and new fingerprint.\n4. Enter your recovery phrase.\n\nYour recovery phrase replaces the old device and fingerprint. Never share your recovery phrase with anyone.",
