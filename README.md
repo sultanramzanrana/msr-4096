@@ -20,7 +20,7 @@ website, plugin or enterprise system.
   account lock.
 - **Company / App.** License for your app or website,
   a separate verification code for every customer.
-- **Enterprise / Bank — from $4,999/month.** Unlimited devices. Two human approvers,
+- **Enterprise / Bank.** Unlimited devices. Two human approvers,
   audit log, bank and company vault.
 
 Every purchase gets a one-time verification code. It works once only.
