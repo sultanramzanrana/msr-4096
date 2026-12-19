@@ -18,7 +18,7 @@ website, plugin or enterprise system.
 
 - **Personal** — one person, 1 phone, 1 laptop, 1 tablet, 1 desktop, file and
   account lock.
-- **Company / App — $499/month.** 40,000 devices. License for your app or website,
+- **Company / App.** License for your app or website,
   a separate verification code for every customer.
 - **Enterprise / Bank — from $4,999/month.** Unlimited devices. Two human approvers,
   audit log, bank and company vault.
