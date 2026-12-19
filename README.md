@@ -14,9 +14,9 @@ MSR 4096 runs everywhere: Python, PHP, WordPress plugin, JavaScript,
 Java, C# and Go. One human-verified encryption core for your app,
 website, plugin or enterprise system.
 
-## Pricing
+## Plans — plans are shown inside the dashboard after free signup.
 
-- **Personal — FREE.** One person, 1 phone, 1 laptop, 1 tablet, 1 desktop, file and
+- **Personal** — one person, 1 phone, 1 laptop, 1 tablet, 1 desktop, file and
   account lock.
 - **Company / App — $499/month.** 40,000 devices. License for your app or website,
   a separate verification code for every customer.
