@@ -59,7 +59,7 @@ const MSRHuman = (() => {
   }
   function saveSecretLocally(key) {
     const v = el("secret").value.trim();
-    if (v) localStorage.setItem(key, v);
+    try { localStorage.removeItem(key); } catch (e) {}
   }
   function loadSecretLocally(key) {
     const v = localStorage.getItem(key);
