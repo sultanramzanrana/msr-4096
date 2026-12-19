@@ -25,7 +25,7 @@ export async function onRequest(context) {
     let hasTheme = false;
     let hasSupport = false;
     return new HTMLRewriter()
-      .on('link[href="/theme.css"]', { element() { hasTheme = true; } })
+      .on('link[href*="theme.css"]', { element() { hasTheme = true; } })
       .on('script[src="/support-chat.js"]', { element() { hasSupport = true; } })
       .on("footer", { element(element) { element.remove(); } })
       .on("head", {
