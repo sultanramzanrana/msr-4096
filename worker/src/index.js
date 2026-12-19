@@ -65,7 +65,7 @@ return json({ok:true,challengeId,publicKey:{challenge,rpId:RP,allowCredentials:(
 if(url.pathname==='/auth/first-signin'&&req.method==='POST'){
 let id=String(body.username||body.identifier||'').trim().toLowerCase();let user=await get(env,'user:'+id);if(!user){const idx=await get(env,(id.includes('@')?'email:':'phone:')+id.replace(/[^0-9+@.a-z_-]/g,''));if(idx)user=await get(env,'user:'+idx)}
 if(!user)return json({ok:false,error:'account not found. Check username, email or phone, or sign up first.'},404);
-const code=String(body.code||'').trim().toUpperCase();
+const rawCode=String(body.code||'');const codeMatch=rawCode.match(/MSR96-[A-Za-z0-9]+/i);const code=codeMatch?('MSR96-'+codeMatch[0].slice(6).toUpperCase()):rawCode.trim();
 if(!user.codeHash||!user.codeExp||user.codeExp<Date.now())return json({ok:false,error:'one-time code expired or already used. Use Return sign in with device + fingerprint.'},401);
 let ok=false;try{ok=(await recHash(code,String(user.codeHash).split(':')[0]))===user.codeHash}catch(_){}
 if(!ok){await audit(env,user.username,'first_signin_code_failed');return json({ok:false,error:'wrong one-time code. Check the code shown at signup and try again.'},401)}
