@@ -111,4 +111,4 @@ if(url.pathname==='/auth/refresh'){const h=await hashHex(tok);await db(env).dele
 return json(pubUser(user,tok))}
 if(url.pathname.startsWith('/referral'))return json({ok:false,error:'sign in required'},401);
 return json({ok:false,error:'not found'},404);
-}catch(e){return json({ok:false,error:String(e&&e.message||e)},400)}}};
+}catch(e){return json({ok:false,error:String(e&&e.message||e)},(url.pathname==='/auth/audit'||url.pathname==='/auth/refresh')?401:400)}}};
