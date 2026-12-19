@@ -82,7 +82,7 @@ say('Return login failed: ' + msg);
 }
 modeFirst.addEventListener('click', function () { setMode('first'); });
 modeReturning.addEventListener('click', function () { setMode('return'); });
-goBtn.addEventListener('click', function () { if (mode === 'first') firstLogin(); else returnLogin('device'); });
+goBtn.addEventListener('click', function () { if (mode === 'first') firstLogin(); else if (!(confirmed.device && confirmed.fingerprint)) say('Return login: please confirm ' + (!confirmed.device && !confirmed.fingerprint ? 'Add device and Add fingerprint' : (!confirmed.device ? 'Add device' : 'Add fingerprint')) + ' first, then tap Sign in with device / fingerprint.'); else returnLogin('device'); });
 confirmBtns.forEach(function (b) { if (!b.el) return; b.el.addEventListener('click', function () { if (mode !== 'return') setMode('return'); confirmed[b.method]=true; b.el.textContent=b.label+' \u2713'; say('Return login: '+b.label+' confirmed. '+(confirmed.device&&confirmed.fingerprint?'Now tap Sign in with device / fingerprint.':'Please also confirm '+(!confirmed.device?'Add device':'Add fingerprint')+' before signing in.')); }); });
 [identifierEl, codeEl].forEach(function (el) { if (!el) return; el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); goBtn.click(); } }); });
 var recovery = $('showRecovery'); if (recovery) recovery.textContent = 'Forgot your code? Recover account';
