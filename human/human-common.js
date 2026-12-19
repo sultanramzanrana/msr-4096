@@ -53,9 +53,9 @@ const MSRHuman = (() => {
     return code;
   }
   function setStatus(msg, isError) {
-    const el = el("status");
-    el.textContent = msg;
-    el.style.color = isError ? "#c0392b" : "#1e8449";
+    const s = document.getElementById("status"); if(!s) return;
+    s.textContent = msg;
+    s.style.color = isError ? "#c0392b" : "#1e8449";
   }
   function saveSecretLocally(key) {
     const v = el("secret").value.trim();
