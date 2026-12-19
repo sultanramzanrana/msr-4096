@@ -1,0 +1,16 @@
+name: syntax-check
+on: [push, workflow_dispatch]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: for f in js/*.js support-chat.js worker/src/index.js; do echo $f; node --check $f; done
+
+
+
+
+
+
+
+
