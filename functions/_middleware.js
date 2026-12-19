@@ -21,10 +21,10 @@ export async function onRequest(context) {
     if (LEGAL_PATHS.has(url.pathname)) return response;
     const type = response.headers.get("content-type") || "";
     if (!type.includes("text/html")) return response;
-    return new HTMLRewriter()
+    let added = false; return new HTMLRewriter()
       .on("body", {
         element(element) {
-          element.append(FOOTER, { html: true });
+          if (!added) { added = true; element.append(FOOTER, { html: true }); }
         }
       })
       .transform(response);
