@@ -84,7 +84,7 @@ for(const h of user.sessionHashes||[])await db(env).delete('session:'+h);
 user.sessionHashes=[];user.credentials=[];const phrase=recoveryPhrase();user.recoveryHash=await recHash(phrase);const newCode='MSR96-'+b64u(rnd(6)).replace(/[^A-Z0-9]/gi,'').slice(0,8).toUpperCase();user.codeHash=await recHash(newCode);user.codeExp=Date.now()+864e5;
 await put(env,'user:'+user.username,user);await audit(env,user.username,'recovery_used_old_keys_revoked_notification');
 const token=await makeSession(env,user,req,null);
-return json({...pubUser(user,token),recovery_phrase:phrase,note:'old credentials, sessions and recovery phrase revoked; re-register a device-bound passkey'})}
+return json({...pubUser(user,token),recovery_phrase:phrase,one_time_code:newCode,next:'add_device_fingerprint',note:'old credentials, sessions and recovery phrase revoked; re-register a device-bound passkey'})}
 const cred=body.credential||{},resp=cred.response||{};
 const stored=(user.credentials||[]).find(c=>c.id===cred.id);
 if(!stored){await audit(env,user.username,'login_fake_credential_rejected');return json({ok:false,error:'credential not registered for this account'},401)}
