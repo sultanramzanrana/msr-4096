@@ -25,7 +25,7 @@ async function makeSession(env,user,req,cred){const token=b64u(rnd(32)),h=await 
 function pubUser(u,token){return{ok:true,session_token:token,expires_in:3600,username:u.username,email:u.email,name:u.name,phone:u.phone||'',tier:u.tier||'free',devices_registered:(u.credentials||[]).length,created_at:u.created||null,credential_methods:(u.credentials||[]).map(c=>c.method||'passkey'),passkey_registered:(u.credentials||[]).length>0}}
 const WORDS=['amber','arrow','atlas','breeze','cinder','cobalt','comet','copper','delta','ember','falcon','forest','garnet','harbor','indigo','juniper','karma','lagoon','lunar','marble','nebula','onyx','orbit','pepper','quartz','raven','saffron','tundra','velvet','willow','zephyr','zinc'];
 function recoveryPhrase(){return[...rnd(12)].map(b=>WORDS[b%WORDS.length]).join('-')}
-export class RateLimiter{constructor(state){this.state=state}async fetch(req){const b=await req.json().catch(()=>({}));const key=String(b.key||'x');const now=Date.now();let rec=await this.state.storage.get(key);if(!rec||rec.exp<now)rec={n:0,exp:now+3600000};rec.n++;await this.state.storage.put(key,rec);return Response.json({n:rec.n,limited:rec.n>5})}} async function rlHit(env,key){try{const stub=env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName(key));const r=await stub.fetch('https://rl/hit',{method:'POST',body:JSON.stringify({key})});return await r.json()}catch(e){return{n:0,limited:false}}} export default{async fetch(req,env){const url=new URL(req.url);try{
+export class RateLimiter{constructor(state){this.state=state}async fetch(req){const b=await req.json().catch(()=>({}));const key=String(b.key||'x');if(b.reset){await this.state.storage.delete(key);return json({ok:true,reset:true})}const now=Date.now();let rec=await this.state.storage.get(key);if(!rec||rec.exp<now)rec={n:0,exp:now+3600000};rec.n++;await this.state.storage.put(key,rec);return Response.json({n:rec.n,limited:rec.n>5})}} async function rlHit(env,key){try{const stub=env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName(key));const r=await stub.fetch('https://rl/hit',{method:'POST',body:JSON.stringify({key})});return await r.json()}catch(e){return{n:0,limited:false}}} export default{async fetch(req,env){const url=new URL(req.url);try{
 if(req.method==='OPTIONS')return json({ok:true});
 if(url.pathname==='/health')return json({ok:true,service:'MSR 4096 secure auth'});
 if(url.pathname==='/tiers'||url.pathname==='/pricing')return json({ok:true,tiers:TIERS});
@@ -77,14 +77,14 @@ await db(env).delete('challenge:'+body.challengeId);
 const user=await get(env,'user:'+ch.username);if(!user)return json({ok:false,error:'account not found'},404);
 if(body.recoveryPhrase||body.recovery_phrase){body.recoveryPhrase=body.recoveryPhrase||body.recovery_phrase;
 const rl=(await get(env,'rl:'+user.username))||0;if(rl>=5){await audit(env,user.username,'recovery_rate_limited');return json({ok:false,error:'too many recovery attempts, try later'},429)}
-let ok=false;try{ok=(await recHash(String(body.recoveryPhrase).trim().toLowerCase(),String(user.recoveryHash).split(':')[0]))===user.recoveryHash}catch(_){}
+let ok=false;try{ok=(await recHash(String(body.recoveryPhrase||body.recovery_phrase||'').split(/recovery phrase\s*:/i).pop().trim().toLowerCase(),String(user.recoveryHash).split(':')[0]))===user.recoveryHash}catch(_){}
 if(!ok){await put(env,'rl:'+user.username,rl+1,3600);await audit(env,user.username,'recovery_failed');return json({ok:false,error:'invalid recovery phrase'},401)}
 await db(env).delete('rl:'+user.username);
 for(const h of user.sessionHashes||[])await db(env).delete('session:'+h);
 user.sessionHashes=[];user.credentials=[];const phrase=recoveryPhrase();user.recoveryHash=await recHash(phrase);const newCode='MSR96-'+b64u(rnd(6)).replace(/[^A-Z0-9]/gi,'').slice(0,8).toUpperCase();user.codeHash=await recHash(newCode);user.codeExp=Date.now()+864e5;
 await put(env,'user:'+user.username,user);await audit(env,user.username,'recovery_used_old_keys_revoked_notification');
 const token=await makeSession(env,user,req,null);
-return json({...pubUser(user,token),recovery_phrase:phrase,one_time_code:newCode,next:'add_device_fingerprint',note:'old credentials, sessions and recovery phrase revoked; re-register a device-bound passkey'})}
+try{const ip2=req.headers.get('cf-connecting-ip')||'unknown';for(const kk of [user.username,String(body.identifier||body.username||'').trim().toLowerCase()]){if(kk)await env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName('rec:'+kk+':'+ip2)).fetch('https://rl/check',{method:'POST',body:JSON.stringify({key:'rec:'+kk+':'+ip2,reset:true})})}}catch(e){}return json({...pubUser(user,token),recovery_phrase:phrase,one_time_code:newCode,next:'add_device_fingerprint',note:'old credentials, sessions and recovery phrase revoked; re-register a device-bound passkey'})}
 const cred=body.credential||{},resp=cred.response||{};
 const stored=(user.credentials||[]).find(c=>c.id===cred.id);
 if(!stored){await audit(env,user.username,'login_fake_credential_rejected');return json({ok:false,error:'credential not registered for this account'},401)}
