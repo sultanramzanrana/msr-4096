@@ -65,7 +65,7 @@ ok(dash.includes('id="pricingCard" class="card" style="display:none"'), 'dashboa
 ok(count(dash, /\$\d/g) === 2, 'dashboard must keep exactly its two signed-in pricing amounts');
 const support = read('support-chat.js');
 for (const topic of ['pricing', 'signup', 'login', 'recovery', 'contact', 'proof']) ok(support.includes(topic + ':'), 'support answers missing topic ' + topic);
-ok(count(support, /data-q=/g) === 5, 'support must have exactly 5 quick question buttons');
+ok(count(support, /data-topic=/g) === 5, 'support must have exactly 5 quick question buttons');
 ok(count(support, /[$\u20ac\u00a3]\s?\d/g) === 0, 'support answers must not show pricing amounts');
 ok(count(support, /\bhuman\b/gi) === 0, 'support answers contain the banned word');
 ok(support.includes('shown after you sign in'), 'support pricing answer must keep amounts behind sign in');
