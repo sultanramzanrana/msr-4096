@@ -8,16 +8,16 @@ el("write").onclick = async () => {
   try {
     const secret = el("secret").value.trim();
     if (!secret) throw new Error("Paste the secret first");
-    MSRHuman.setStatus("Tap the card on the back of the phone…");
+    MSRVerify.setStatus("Tap the card on the back of the phone…");
     await needNfc().write({ records: [{ recordType: "text",
       data: "msr-4096:" + secret }] });
-    MSRHuman.setStatus("Secret written to card.");
-  } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+    MSRVerify.setStatus("Secret written to card.");
+  } catch (e) { MSRVerify.setStatus("Error: " + e.message, true); }
 };
 el("go").onclick = async () => {
   try {
     const reader = needNfc();
-    MSRHuman.setStatus("Tap the card on the back of the phone…");
+    MSRVerify.setStatus("Tap the card on the back of the phone…");
     await reader.scan();
     reader.onreading = async (event) => {
       try {
@@ -26,14 +26,14 @@ el("go").onclick = async () => {
           const text = new TextDecoder().decode(rec.data);
           if (!text.startsWith("msr-4096:")) continue;
           el("secret").value = text.slice(9);
-          await MSRHuman.showCode();
-          MSRHuman.setStatus("Card read, code is ready.");
+          await MSRVerify.showCode();
+          MSRVerify.setStatus("Card read, code is ready.");
           return;
         }
-        MSRHuman.setStatus("No MSR 4096 secret found on card", true);
-      } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+        MSRVerify.setStatus("No MSR 4096 secret found on card", true);
+      } catch (e) { MSRVerify.setStatus("Error: " + e.message, true); }
     };
     reader.onreadingerror = () =>
-      MSRHuman.setStatus("Card could not be read, tap again", true);
-  } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+      MSRVerify.setStatus("Card could not be read, tap again", true);
+  } catch (e) { MSRVerify.setStatus("Error: " + e.message, true); }
 };

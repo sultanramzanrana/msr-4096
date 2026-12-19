@@ -1,11 +1,11 @@
 "use strict";
 const STORE = "msr-4096-fingerprint";
-MSRHuman.loadSecretLocally(STORE + "-secret");
+MSRVerify.loadSecretLocally(STORE + "-secret");
 function rpId() { return location.hostname; }
 el("enroll").onclick = async () => {
   try {
     if (!window.PublicKeyCredential) throw new Error("WebAuthn is not available in this browser — use Android Chrome");
-    MSRHuman.saveSecretLocally(STORE + "-secret");
+    MSRVerify.saveSecretLocally(STORE + "-secret");
     const cred = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       rp: { name: "MSR 4096", id: rpId() },
@@ -17,9 +17,9 @@ el("enroll").onclick = async () => {
       timeout: 60000,
     } });
     localStorage.setItem(STORE + "-cred",
-      MSRHuman.bytesToB64(new Uint8Array(cred.rawId)));
-    MSRHuman.setStatus("Passkey created. Now generate a code with your fingerprint.");
-  } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+      MSRVerify.bytesToB64(new Uint8Array(cred.rawId)));
+    MSRVerify.setStatus("Passkey created. Now generate a code with your fingerprint.");
+  } catch (e) { MSRVerify.setStatus("Error: " + e.message, true); }
 };
 el("go").onclick = async () => {
   try {
@@ -29,11 +29,11 @@ el("go").onclick = async () => {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       rpId: rpId(), userVerification: "required", timeout: 60000,
       allowCredentials: [{ type: "public-key",
-        id: MSRHuman.b64ToBytes(credB64), transports: ["internal"] }],
+        id: MSRVerify.b64ToBytes(credB64), transports: ["internal"] }],
     } });
     // Fingerprint verified by the phone. Only now make the live code.
-    MSRHuman.saveSecretLocally(STORE + "-secret");
-    await MSRHuman.showCode();
-    MSRHuman.setStatus("Fingerprint verified, code is ready.");
-  } catch (e) { MSRHuman.setStatus("Error: " + e.message, true); }
+    MSRVerify.saveSecretLocally(STORE + "-secret");
+    await MSRVerify.showCode();
+    MSRVerify.setStatus("Fingerprint verified, code is ready.");
+  } catch (e) { MSRVerify.setStatus("Error: " + e.message, true); }
 };

@@ -1,6 +1,6 @@
 // MSR 4096 fingerprint part — shared live presence-code logic.
 "use strict"; const el = id => document.getElementById(id) || document.createElement("input");
-const MSRHuman = (() => {
+const MSRVerify = (() => {
   const enc = new TextEncoder();
   function b64ToBytes(b64) {
     const bin = atob(b64.trim());
@@ -68,4 +68,4 @@ const MSRHuman = (() => {
   return { b64ToBytes, bytesToB64, hexToBytes, presenceCode, secondsLeft,
            readForm, showCode, setStatus, saveSecretLocally, loadSecretLocally };
 })();
-if (typeof module !== "undefined") module.exports = MSRHuman;
+if (typeof module !== "undefined") module.exports = MSRVerify;
