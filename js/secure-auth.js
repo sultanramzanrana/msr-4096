@@ -1,68 +1,195 @@
-// Secure WebAuthn auth. No secrets in localStorage. Session+profile in sessionStorage only.
-(function(){
-'use strict';
-['msr4096_device_secret','msr4096_customer','msr4096_recovery','msr4096_code'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
-const API='https://msr-4096.sultanramzanrana.workers.dev';
-const $=id=>document.getElementById(id);
-const b64u=b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-const ub64=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer};
-function out(msg){const el=$('auth-out')||$('out')||document.querySelector('[id$=out]');if(el){el.textContent=msg;el.style.display='block'}else alert(msg)}
-async function api(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw new Error(d.error||('HTTP '+r.status));return d}
-function saveSession(d){sessionStorage.setItem('msr4096_session',d.session_token||'');sessionStorage.setItem('msr4096_profile',JSON.stringify({username:d.username,email:d.email,name:d.name,tier:d.tier,devices_registered:d.devices_registered}))}
-function credJSON(c){const r=c.response;const o={id:c.id,type:c.type,response:{clientDataJSON:b64u(r.clientDataJSON)}};if(r.attestationObject)o.response.attestationObject=b64u(r.attestationObject);if(r.authenticatorData)o.response.authenticatorData=b64u(r.authenticatorData);if(r.signature)o.response.signature=b64u(r.signature);if(r.userHandle)o.response.userHandle=b64u(r.userHandle);return o}
-async function register(method){
- const username=($('username')||{}).value?.trim().toLowerCase(),email=($('email')||{}).value?.trim().toLowerCase(),name=($('name')||{}).value?.trim()||'';
- if(!username||!email){out('Enter username and email first.');return}
- out('Creating secure credential... approve with '+(method==='fingerprint'?'fingerprint / passkey':method==='nfc'?'NFC security key':'device passkey')+'.');
- const opt=await api('/auth/register/options',{username,email,name,method});
- const pk=opt.publicKey;pk.challenge=ub64(pk.challenge);pk.user.id=ub64(pk.user.id);
- const cred=await navigator.credentials.create({publicKey:pk});
- const d=await api('/auth/register/verify',{pendingId:opt.pendingId,method,credential:credJSON(cred)});
- saveSession(d);
- out('Account created. SAVE this recovery phrase now (shown once, never stored on this device): '+d.recovery_phrase+'  Then open dashboard.html');
-}
-async function login(method){
- const username=(($('username')||$('identifier')||{}).value||'').trim().toLowerCase();
- if(!username){out('Enter your username first.');return}
- const phraseEl=$('recovery')||$('recovery-phrase')||$('code');
- const opt=await api('/auth/login/options',{username,method});
- if(phraseEl&&phraseEl.value.trim()){const d=await api('/auth/login/verify',{challengeId:opt.challengeId,recovery_phrase:phraseEl.value.trim()});saveSession(d);out('Signed in. New recovery phrase (save now, shown once): '+d.recovery_phrase);return}
- out('Approve with '+(method==='fingerprint'?'fingerprint / passkey':method==='nfc'?'NFC security key':'device passkey')+'...');
- const pk=opt.publicKey;pk.challenge=ub64(pk.challenge);pk.allowCredentials=(pk.allowCredentials||[]).map(c=>({type:'public-key',id:ub64(c.id)}));
- const cred=await navigator.credentials.get({publicKey:pk});
- const d=await api('/auth/login/verify',{challengeId:opt.challengeId,credential:credJSON(cred)});
- saveSession(d);out('Signed in as '+d.username+'. Open dashboard.html');
-}
-function bind(id,fn){const el=$(id);if(el)el.addEventListener('click',e=>{e.preventDefault();fn().catch(err=>out('Error: '+(err.message||err)))})}
-const isSignup=!!$('signup-btn')||location.pathname.includes('signup');
-const handler=isSignup?register:login;
-bind('device-btn',()=>handler('device'));bind('nfc-btn',()=>handler('nfc'));bind('finger-btn',()=>handler('fingerprint'));bind('fingerprint-btn',()=>handler('fingerprint'));bind('signup-btn',()=>handler('device'));
-window.MSR4096SecureAuth={register,login};
+// MSR 4096 signup auth - ONE script, one handler per button, no alert popups.
+// Every failure is shown on-page with its exact stage and error name so a
+// screenshot is enough to diagnose it. Sign-in has its own separate script.
+(function () {
+  'use strict';
+  var API = 'https://msr-4096.sultanramzanrana.workers.dev';
+  function $(id) { return document.getElementById(id); }
+  function val(id) { var e = $(id); return e ? String(e.value || '').trim() : ''; }
+  function statusEl() {
+    var el = $('auth-out');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'auth-out';
+      var anchor = $('go') || $('addFingerprint') || $('addDevice');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor.nextSibling);
+      else document.body.appendChild(el);
+    }
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:14px 0;padding:12px 14px;border-radius:12px;background:#101820;color:#fff;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word';
+    return el;
+  }
+  function show(msg, stage) { var el = statusEl(); el.textContent = msg; el.dataset.stage = stage || ''; try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  function errText(e) { if (!e) return 'unknown error'; return (e.name ? e.name + ': ' : '') + (e.message || String(e)); }
+  function b64u(buf) { var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function ub64(s, field) {
+    if (s instanceof ArrayBuffer) return s;
+    if (ArrayBuffer.isView(s)) return s.buffer;
+    if (typeof s !== 'string' || !s) throw new Error('Server options missing ' + field);
+    var t = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (t.length % 4) t += '=';
+    var bin; try { bin = atob(t); } catch (e) { throw new Error('Server options: ' + field + ' is not valid base64url'); }
+    var b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return b.buffer;
+  }
+  async function api(path, body) {
+    var r;
+    try { r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    catch (e) { throw new Error('network error reaching ' + path + ' (' + errText(e) + ')'); }
+    var d = null, txt = '';
+    try { txt = await r.text(); d = txt ? JSON.parse(txt) : null; } catch (e) {}
+    if (!r.ok) throw new Error('server HTTP ' + r.status + ' from ' + path + ': ' + ((d && (d.error || d.message)) || txt || r.statusText));
+    if (!d) throw new Error('server returned empty/non-JSON response from ' + path);
+    return d;
+  }
+  function saveSession(d) { try { if (d.session_token || d.sessionToken) sessionStorage.setItem('msr4096_session', d.session_token || d.sessionToken); if (d.username) sessionStorage.setItem('msr4096_username', d.username); } catch (e) {} }
+  function credJSON(c) {
+    var r = c.response, o = { id: c.id, rawId: b64u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment || null, response: { clientDataJSON: b64u(r.clientDataJSON) } };
+    if (r.attestationObject) o.response.attestationObject = b64u(r.attestationObject);
+    if (r.authenticatorData) o.response.authenticatorData = b64u(r.authenticatorData);
+    if (r.signature) o.response.signature = b64u(r.signature);
+    if (r.userHandle) o.response.userHandle = b64u(r.userHandle);
+    try { if (r.getTransports) o.response.transports = r.getTransports(); } catch (e) {}
+    try { if (r.getPublicKeyAlgorithm) o.response.publicKeyAlgorithm = r.getPublicKeyAlgorithm(); } catch (e) {}
+    try { if (r.getPublicKey) { var pk = r.getPublicKey(); if (pk) o.response.publicKey = b64u(pk); } } catch (e) {}
+    try { if (r.getAuthenticatorData) o.response.authenticatorData = b64u(r.getAuthenticatorData()); } catch (e) {}
+    return o;
+  }
+  function backupNote(c) {
+    try { var ad = c.response.getAuthenticatorData ? new Uint8Array(c.response.getAuthenticatorData()) : null; if (ad && ad.length > 32 && (ad[32] & 0x08)) return ' Note: this passkey is backup-eligible/synced (warning tier only, signup continues).'; } catch (e) {}
+    return '';
+  }
+  function pickPublicKey(opt) {
+    if (!opt || typeof opt !== 'object') throw new Error('Server options response was not an object');
+    var pk = opt.publicKey || opt.options || opt;
+    if (pk && pk.publicKey) pk = pk.publicKey;
+    if (!pk || !pk.challenge) throw new Error('Server options missing challenge (keys: ' + Object.keys(opt).join(',') + ')');
+    return pk;
+  }
+  function normalizeCreate(opt, kind, f) {
+    var src = pickPublicKey(opt), pk = {};
+    pk.challenge = ub64(src.challenge, 'challenge');
+    var user = src.user || {};
+    pk.user = { id: ub64(user.id, 'user.id'), name: user.name || f.username, displayName: user.displayName || f.name || f.username };
+    pk.rp = { id: location.hostname, name: (src.rp && src.rp.name) || 'MSR 4096' };
+    pk.pubKeyCredParams = [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }];
+    pk.timeout = 120000;
+    pk.attestation = 'none';
+    pk.excludeCredentials = [];
+    pk.authenticatorSelection = { authenticatorAttachment: kind === 'nfc' ? 'cross-platform' : 'platform', userVerification: 'required', residentKey: 'preferred', requireResidentKey: false };
+    return pk;
+  }
+  function normalizeGet(opt) {
+    var src = pickPublicKey(opt), pk = {};
+    pk.challenge = ub64(src.challenge, 'challenge');
+    pk.rpId = location.hostname;
+    pk.timeout = 120000;
+    pk.userVerification = 'required';
+    pk.allowCredentials = (src.allowCredentials || []).map(function (c) { return { type: 'public-key', id: ub64(c.id, 'allowCredentials.id'), transports: c.transports || undefined }; });
+    return pk;
+  }
+  var usernameState = 'unknown';
+  function validate() {
+    var f = { name: val('name'), email: val('email').toLowerCase(), phone: val('phone'), username: val('username').toLowerCase() };
+    if (f.name.length < 2) return { field: 'name', msg: 'Please enter your full name first (the Name field is missing).' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) return { field: 'email', msg: 'Please enter a valid email address first (the Email field is missing or invalid).' };
+    if (f.phone.replace(/\D/g, '').length < 7) return { field: 'phone', msg: 'Please enter your phone number first (the Phone field is missing or too short).' };
+    if (!/^[a-z0-9_.-]{3,30}$/.test(f.username)) return { field: 'username', msg: 'Please choose a username first (3-30 letters, numbers, _ . -).' };
+    if (usernameState === 'taken') return { field: 'username', msg: 'That username is already taken. Please choose another username.' };
+    return { ok: true, f: f };
+  }
+  function usernameMsgEl() {
+    var el = $('username-status') || $('usernameMsg') || $('username-msg') || $('user-status');
+    if (!el) { el = document.createElement('div'); el.id = 'username-status'; var u = $('username'); if (u && u.parentNode) u.parentNode.insertBefore(el, u.nextSibling); }
+    return el;
+  }
+  var checkTimer = null;
+  async function checkUsername() {
+    var u = val('username').toLowerCase(), el = usernameMsgEl();
+    if (!u) { usernameState = 'unknown'; el.textContent = ''; return; }
+    if (!/^[a-z0-9_.-]{3,30}$/.test(u)) { usernameState = 'unknown'; el.textContent = 'Username: 3-30 letters, numbers, _ . -'; return; }
+    try {
+      var r = await fetch(API + '/check-username?username=' + encodeURIComponent(u));
+      var d = await r.json();
+      if (val('username').toLowerCase() !== u) return;
+      var avail = (d.available === true) || (d.taken === false) || (d.exists === false);
+      var taken = (d.available === false) || (d.taken === true) || (d.exists === true);
+      if (avail) { usernameState = 'available'; el.textContent = '\u2713 Username available'; }
+      else if (taken) { usernameState = 'taken'; el.textContent = '\u2717 Username taken'; }
+      else { usernameState = 'unknown'; el.textContent = ''; }
+    } catch (e) { usernameState = 'unknown'; el.textContent = 'Could not check username: ' + errText(e); }
+  }
+  var done = { device: false, fingerprint: false, nfc: false };
+  var registered = false, busy = false, recovery = '';
+  var labels = { device: 'Add device', nfc: 'Add NFC card (optional)', fingerprint: 'Add fingerprint' };
+  var btnIds = { device: 'addDevice', nfc: 'addNfc', fingerprint: 'addFingerprint' };
+  function paint() {
+    Object.keys(labels).forEach(function (k) { var b = $(btnIds[k]); if (b) b.textContent = (done[k] ? '\u2713 ' : '') + labels[k]; });
+    var go = $('go');
+    if (go) { go.textContent = 'Create free account'; var ready = done.device && done.fingerprint; go.disabled = !ready; go.style.opacity = ready ? '1' : '0.45'; }
+  }
+  async function register(kind, f) {
+    var stage = 'register-options';
+    try {
+      show('Requesting secure options for ' + labels[kind] + '...', stage);
+      var opt = await api('/auth/register/options', { username: f.username, email: f.email, name: f.name, phone: f.phone, method: kind, kind: kind });
+      stage = 'options-check';
+      var pk = normalizeCreate(opt, kind, f);
+      stage = 'credentials.create';
+      show('Options OK (rp.id=' + pk.rp.id + ', ES256/RS256). Now approve with ' + (kind === 'nfc' ? 'your NFC card' : 'your fingerprint') + '...', stage);
+      if (!window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create) throw new Error('WebAuthn is not available in this browser');
+      var cred = await navigator.credentials.create({ publicKey: pk });
+      if (!cred) throw new Error('No credential was created (empty response)');
+      stage = 'register-verify';
+      show('Verifying with server...', stage);
+      var d = await api('/auth/register/verify', { pendingId: opt.pendingId, challengeId: opt.challengeId, registrationId: opt.registrationId, username: f.username, email: f.email, name: f.name, phone: f.phone, method: kind, kind: kind, credential: credJSON(cred) });
+      saveSession(d);
+      recovery = d.recovery_phrase || d.recoveryPhrase || recovery;
+      registered = true;
+      return backupNote(cred);
+    } catch (e) { throw new Error(labels[kind] + ' failed at ' + stage + ': ' + errText(e)); }
+  }
+  async function verifyStep(kind, f) {
+    var stage = 'login-options';
+    try {
+      show('Requesting verification options for ' + labels[kind] + '...', stage);
+      var opt = await api('/auth/login/options', { username: f.username, method: kind, kind: kind });
+      var pk = normalizeGet(opt);
+      stage = 'credentials.get';
+      show('Options OK (rpId=' + pk.rpId + '). Now approve with ' + (kind === 'nfc' ? 'your NFC card' : 'your fingerprint') + '...', stage);
+      var cred = await navigator.credentials.get({ publicKey: pk });
+      if (!cred) throw new Error('No credential was returned (empty response)');
+      stage = 'login-verify';
+      var d = await api('/auth/login/verify', { challengeId: opt.challengeId, pendingId: opt.pendingId, username: f.username, method: kind, kind: kind, credential: credJSON(cred) });
+      saveSession(d);
+      return '';
+    } catch (e) { throw new Error(labels[kind] + ' failed at ' + stage + ': ' + errText(e)); }
+  }
+  async function step(kind) {
+    if (busy) { show('Please wait - the previous step is still running.', 'busy'); return; }
+    var v = validate();
+    if (!v.ok) { show(v.msg, 'validation-' + v.field); var el = $(v.field); if (el) el.focus(); return; }
+    busy = true; paint();
+    try {
+      var note = registered ? await verifyStep(kind, v.f) : await register(kind, v.f);
+      done[kind] = true; paint();
+      if (done.device && done.fingerprint) show('\u2713 Device and \u2713 fingerprint added. Tap Create free account.' + note, 'ready');
+      else show('\u2713 ' + labels[kind] + ' done.' + note + (kind === 'device' ? ' Now tap Add fingerprint.' : kind === 'fingerprint' ? ' Now tap Add device.' : ''), 'done-' + kind);
+    } catch (e) { show(errText(e) + ' Fix the cause above, then tap ' + labels[kind] + ' again.', 'error-' + kind); }
+    finally { busy = false; paint(); }
+  }
+  function init() {
+    if (!$('addDevice') && !$('username')) return;
+    statusEl(); paint();
+    Object.keys(btnIds).forEach(function (k) { var b = $(btnIds[k]); if (b) b.addEventListener('click', function (e) { e.preventDefault(); step(k); }); });
+    var go = $('go');
+    if (go) go.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (!(done.device && done.fingerprint)) { show('Add device and Add fingerprint first - both must show \u2713 before Create free account unlocks.', 'validation-go'); return; }
+      show('Account ready.' + (recovery ? ' SAVE this recovery phrase now (shown once): ' + recovery : '') + ' Open your dashboard: /dashboard', 'created');
+    });
+    var u = $('username');
+    if (u) u.addEventListener('input', function () { clearTimeout(checkTimer); checkTimer = setTimeout(checkUsername, 400); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
-
-// Bind actual page IDs (signup addDevice/addNfc/addFingerprint, signin confirm*)
-(function(){const A=window.MSR4096SecureAuth;if(!A)return;const isSignup=location.pathname.includes('signup');function ensureUsername(){if(!document.getElementById('username')){const i=document.createElement('input');i.type='hidden';i.id='username';i.value=(document.getElementById('email')||{}).value||'';document.body.appendChild(i)}else if(document.getElementById('email')&&!document.getElementById('username').value){}}function bind(id,method){const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{e.preventDefault();ensureUsername();(isSignup?A.register:A.login)(method).catch(err=>alert('Error: '+(err.message||err)))})}bind('addDevice','device');bind('addNfc','nfc');bind('addFingerprint','fingerprint');bind('confirmDevice','device');bind('confirmNfc','nfc');bind('confirmFingerprint','fingerprint');const go=document.getElementById('go');if(go){go.disabled=false;go.textContent='Create free account with device passkey';bind('go','device')}})();
-
-(function(){const f=window.fetch;window.fetch=function(u,o){try{if(o&&typeof o.body==='string'&&o.body.includes('recovery_phrase')){const b=JSON.parse(o.body);b.recoveryPhrase=b.recovery_phrase;delete b.recovery_phrase;o={...o,body:JSON.stringify(b)}}}catch(e){}return f(u,o)}})();
-
-// Live username availability on signup
-(function(){const input=document.getElementById('username');if(!input||!location.pathname.includes('signup'))return;let status=document.getElementById('username-status');if(!status){status=document.createElement('div');status.id='username-status';status.style.cssText='margin:6px 2px;font-weight:700;min-height:20px';input.insertAdjacentElement('afterend',status)}let timer=0,seq=0;async function check(){const u=input.value.trim().toLowerCase();const my=++seq;if(!u){status.textContent='';return}if(!/^[a-z0-9_.-]{3,32}$/.test(u)){status.textContent='Username must be 3-32 characters: letters, numbers, _ . -';status.style.color='#ffd166';return}status.textContent='Checking username...';status.style.color='#fff';try{const r=await fetch('https://msr-4096.sultanramzanrana.workers.dev/check-username?username='+encodeURIComponent(u));const d=await r.json();if(my!==seq)return;if(d.available){status.textContent='\u2713 Username available';status.style.color='#7CFC9A'}else{status.textContent='\u2717 Username already taken';status.style.color='#ff8fa3'}}catch(e){if(my===seq){status.textContent='Could not check username, try again';status.style.color='#ffd166'}}}input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(check,350)});input.addEventListener('blur',check);if(input.value)check()})();
-
-// One passkey for device+fingerprint (Android Chrome), clear retry errors
-(function(){const d=document.getElementById('addDevice'),f=document.getElementById('addFingerprint'),n=document.getElementById('addNfc');if(d)d.textContent='\u{1F4F1} Add device + fingerprint (one passkey)';if(f)f.textContent='\u{1F446} Same passkey \u2014 tap once';const cd=document.getElementById('confirmDevice'),cf=document.getElementById('confirmFingerprint');if(cd)cd.textContent='Add device';if(cf)cf.textContent='\u{1F446} Same passkey \u2014 tap once';let busy=false;document.addEventListener('click',e=>{const id=e.target&&e.target.id;if(!['addDevice','addFingerprint','addNfc','confirmDevice','confirmFingerprint','confirmNfc','go'].includes(id))return;if(busy){e.preventDefault();e.stopImmediatePropagation();alert('Passkey prompt already open. Approve with fingerprint, or wait and tap Retry.');return}busy=true;setTimeout(()=>busy=false,3000)},true);const origAlert=window.alert;window.alert=function(msg){let m=String(msg||'');if(/NotAllowedError|not allowed|timed out|timeout/i.test(m))m='Passkey was not approved or timed out. Tap Add device + fingerprint once, approve with fingerprint/PIN, then Retry if needed. Use Android Chrome, not in-app browser.';else if(/InvalidStateError|already/i.test(m))m='This passkey already exists on this device. Sign in instead, or tap Retry.';origAlert(m)}})();
-
-// Signin page fix: correct labels, visible status, username from email field
-(function(){if(!location.pathname.includes('signin'))return;const go=document.getElementById('go');if(go){go.disabled=false;go.textContent='Sign in with device + fingerprint'}let st=document.getElementById('auth-out');if(!st){st=document.createElement('div');st.id='auth-out';st.style.cssText='margin:12px 2px;font-weight:700;color:#fff;min-height:24px';(go||document.body).insertAdjacentElement('afterend',st)}const email=document.getElementById('email');if(email){email.placeholder='Your username';const lab=document.querySelector('label[for=email]');if(lab)lab.textContent='Username'}document.addEventListener('click',e=>{if(['confirmDevice','confirmFingerprint','confirmNfc','go'].includes(e.target.id)){const u=document.getElementById('username');if(u&&email)u.value=email.value.trim().toLowerCase();st.textContent='Checking account and opening passkey... approve with fingerprint.'}},true)})();
-
-// First + return sign-in fix: code flow, identifier, dashboard redirect, visible status
-(function(){const API='https://msr-4096.sultanramzanrana.workers.dev';const $=id=>document.getElementById(id);const isSignup=location.pathname.includes('signup'),isSignin=location.pathname.includes('signin');if(!isSignup&&!isSignin)return;let st=$('auth-out');if(!st){st=document.createElement('div');st.id='auth-out';st.style.cssText='margin:14px 2px;font-weight:800;color:#fff;background:rgba(0,0,0,.25);padding:12px;border-radius:14px;min-height:24px';const go=$('go');if(go)go.insertAdjacentElement('afterend',st);else document.body.appendChild(st)}function say(m){st.textContent=m;st.scrollIntoView({behavior:'smooth',block:'center'})}async function api(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw new Error(d.error||('Request failed '+r.status));return d}function save(d){sessionStorage.setItem('msr4096_session',d.session_token||'');sessionStorage.setItem('msr4096_profile',JSON.stringify({username:d.username,email:d.email,name:d.name,tier:d.tier,devices_registered:d.devices_registered}))}function identifier(){const el=$('username')||$('email')||$('identifier');return el?el.value.trim().toLowerCase():''}let mode='return';document.addEventListener('click',e=>{const t=(e.target.textContent||'').toLowerCase();if(t.includes('first sign in')){mode='first';say('First sign in: enter username/email/phone and your one-time code from signup, then tap Sign in.')}if(t.includes('returning sign in')){mode='return';const c=$('code');if(c)c.value='';say('Return sign in: enter username/email/phone, then tap Sign in with device + fingerprint and approve.')}});document.addEventListener('click',async e=>{const id=e.target&&e.target.id;if(!['addDevice','addFingerprint','addNfc','confirmDevice','confirmFingerprint','confirmNfc','go'].includes(id))return;const codeEl=$('code');const code=codeEl?codeEl.value.trim():'';if(isSignin&&(mode==='first'||/^MSR96-/i.test(code))){e.preventDefault();e.stopImmediatePropagation();const who=identifier();if(!who){say('Enter your username, email or phone first.');return}if(!code){say('Enter your one-time code from signup (MSR96-...), then tap Sign in.');return}try{say('Checking one-time code...');const d=await api('/auth/first-signin',{identifier:who,code});save(d);say('First sign in complete. Opening dashboard...');setTimeout(()=>location.href='/dashboard',700)}catch(err){say('First sign in failed: '+err.message)}return}if(isSignin&&mode==='return'&&codeEl)codeEl.value=''},true);const origFetch=window.fetch;window.fetch=async function(u,o){const r=await origFetch(u,o);try{if(String(u).includes('/auth/register/verify')||String(u).includes('/auth/login/verify')){const d=await r.clone().json();if(d&&d.ok){save(d);if(d.one_time_code||d.recovery_phrase){say('Account created. SAVE one-time code: '+(d.one_time_code||'')+'  Recovery phrase: '+(d.recovery_phrase||'')+'  Then tap Go to dashboard.');const b=document.createElement('button');b.textContent='Go to dashboard';b.style.cssText='display:block;margin:12px auto;padding:14px 22px;border-radius:999px;background:#ffd60a;color:#000;font-weight:900;border:0';b.onclick=()=>location.href='/dashboard';st.insertAdjacentElement('afterend',b)}else{say('Signed in as '+d.username+'. Opening dashboard...');setTimeout(()=>location.href='/dashboard',700)}}}}catch(e){}return r}})();
-
-(function(){const f=window.fetch;window.fetch=function(u,o){try{if(String(u).includes('/auth/register/options')&&o&&typeof o.body==='string'){const b=JSON.parse(o.body);const ph=document.getElementById('phone');if(ph)b.phone=ph.value;o={...o,body:JSON.stringify(b)}}}catch(e){}return f(u,o)}})();
-
-// Signup separate buttons: Add device / Add NFC card (optional) / Add fingerprint
-(function(){if(!location.pathname.includes('signup'))return;const $=id=>document.getElementById(id);const A=window.MSR4096SecureAuth;const d=$('addDevice'),n=$('addNfc'),f=$('addFingerprint'),go=$('go');if(d)d.textContent='Add device';if(n)n.textContent='Add NFC card (optional)';if(f)f.textContent='Add fingerprint';if(go){go.textContent='Create free account';go.disabled=true}document.querySelectorAll('p').forEach(p=>{if(/one-time code|recovery phrase|passkey|fingerprint.*device|device.*fingerprint/i.test(p.textContent)&&p.textContent.length>90)p.style.display='none'});let deviceDone=false,fingerDone=false,registered=false,busy=false;function refresh(){if(d)d.textContent=deviceDone?'Add device \u2713':'Add device';if(f)f.textContent=fingerDone?'Add fingerprint \u2713':'Add fingerprint';if(go)go.disabled=!(deviceDone&&fingerDone)}async function step(kind){if(busy)return;busy=true;try{if(!registered){await A.register(kind);registered=true}else{await A.login(kind)}if(kind==='device')deviceDone=true;if(kind==='fingerprint')fingerDone=true;refresh()}catch(e){alert('Could not add '+kind+'. Tap again and approve with fingerprint.')}finally{busy=false;refresh()}}document.addEventListener('click',e=>{const id=e.target&&e.target.id;if(id==='addDevice'){e.preventDefault();e.stopImmediatePropagation();step('device')}else if(id==='addFingerprint'){e.preventDefault();e.stopImmediatePropagation();step('fingerprint')}else if(id==='go'){e.preventDefault();e.stopImmediatePropagation();if(deviceDone&&fingerDone)location.href='/dashboard';else alert('Add device and Add fingerprint first.')}else if(id==='addNfc'){/* optional, never blocks */}},true);refresh()})();
-
-(function(){const a=window.alert;window.alert=function(m){const st=document.getElementById('auth-out');if(st)st.textContent=String(m);a(m)}})();
-
-
-(function(){if(!location.pathname.includes('signin'))return;const d=document.getElementById('confirmDevice'),n=document.getElementById('confirmNfc'),f=document.getElementById('confirmFingerprint');if(d)d.textContent='Add device';if(n)n.textContent='Add NFC card (optional)';if(f)f.textContent='Add fingerprint'})();
