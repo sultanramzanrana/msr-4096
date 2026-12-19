@@ -11,8 +11,8 @@ const LEGAL_INNER =
   + '<a href="/refund" style="color:#ffd66b">Refund</a>'
   + '<a href="mailto:sultanramzanrana@muse.ai" style="color:#ffd66b">Support</a>'
   + '</nav>'
-  + '<p style="margin:8px 0 0;padding-bottom:90px;text-align:center">© 2026 Sultan Ramzan, operating MSR 4096</p>'
-  ; const FOOTER = '<footer class="msr-legal-footer" style="text-align:center;padding:28px 18px 40px;color:#b9c4d8;font-family:Inter,system-ui,sans-serif;line-height:1.7">' + LEGAL_INNER + '</footer>';
+  + '<div style="padding-bottom:90px"></div>'
+  ; const FOOTER = '<footer class="msr-legal-footer" style="text-align:center;padding:28px 18px 40px;color:#b9c4d8;font-family:Inter,system-ui,sans-serif;line-height:1.7">' + LEGAL_INNER + '<p style="text-align:center">© 2026 Sultan Ramzan, operating MSR 4096</p></footer>';
 
 export async function onRequest(context) {
   const response = await context.next();
