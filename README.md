@@ -2,8 +2,8 @@
 
 MSR 4096 is human-verified encryption by Sultan Ramzan. Files and
 accounts open only with the right person present — live fingerprint,
-NFC tap, or device approval inside a short time window. AI, quantum
-computers, or any automated system cannot open it without the human.
+NFC tap, or device approval inside a short time window. It is designed to resist AI-only, quantum-era
+and automated access attempts without the live human; no system can guarantee absolute security.
 
 Personal mode uses one human approver. Enterprise mode uses two human
 approvers with an audit log.
@@ -16,7 +16,7 @@ website, plugin or enterprise system.
 
 ## Pricing
 
-- **Personal — $49 one-time.** One person, 1 phone, 1 laptop, 1 tablet, 1 desktop, file and
+- **Personal — FREE.** One person, 1 phone, 1 laptop, 1 tablet, 1 desktop, file and
   account lock.
 - **Company / App — $499/month.** 40,000 devices. License for your app or website,
   a separate verification code for every customer.
