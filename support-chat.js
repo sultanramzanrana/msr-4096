@@ -4,7 +4,7 @@
   var email = "sultanramzanrana@muse.ai";
   var style = document.createElement("style");
   style.textContent = `
-    .msr-support{width:auto!important;max-width:calc(100vw - 24px);position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-family:Arial,Helvetica,sans-serif}
+    body{padding-bottom:110px!important}.msr-support{width:auto!important;max-width:calc(100vw - 24px);position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-family:Arial,Helvetica,sans-serif}
     .msr-support button{width:auto!important;margin:0!important}.msr-support-btn{width:auto!important;background:linear-gradient(135deg,#fbbf24,#f97316);color:#111827;border:2px solid rgba(255,255,255,.9);border-radius:999px;padding:14px 22px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 16px 40px rgba(0,0,0,.35)}
     .msr-support-btn:hover{filter:brightness(1.07)}
     .msr-support-panel{width:min(92vw,390px);max-height:min(78vh,620px);overflow:auto;color:#fff;background:linear-gradient(160deg,rgba(37,99,235,.96),rgba(124,58,237,.96) 55%,rgba(8,145,178,.96));border:1px solid rgba(255,255,255,.55);border-radius:24px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.4);backdrop-filter:blur(14px)}
@@ -33,7 +33,7 @@
     login: "To log in:\nFirst sign-in: choose First sign-in, enter your email, phone, or username, confirm this device and fingerprint, then enter your one-time code.\n\nReturning sign-in: choose Returning sign-in and verify with your saved device and fingerprint. If this is a new device or fingerprint, confirm adding it when asked.",
     recovery: "If you lost your old device or fingerprint:\n1. Open Sign in and choose recovery.\n2. Enter your email, phone, or username.\n3. Confirm the new device and new fingerprint.\n4. Enter your recovery phrase.\n\nYour recovery phrase replaces the old device and fingerprint. Never share your recovery phrase with anyone.",
     contact: "You can contact MSR 4096 support by email:\n" + email + "\n\nPlease do not email your one-time code, recovery phrase, or fingerprint details.",
-    demo: "Open the Dashboard to try the live security checks: Personal lock a file or app, Company add a member and verify, and Enterprise verify financial accounts. The demos run in your browser only.",
+    proof: "What is proven: A+ grades for security headers and TLS, 12/12 live self tests at /security-tests, and sign-in requiring your registered device plus fingerprint. What is not claimed: no quantum-proof or AI-proof guarantee; designed to resist AI-only access, post-quantum-ready roadmap, independent audit pending.", demo: "Open the Dashboard to try the live security checks: Personal lock a file or app, Company add a member and verify, and Enterprise verify financial accounts. The checks run in your browser only.",
     hello: "Hello! I can help with pricing, sign up, login, recovery, and contact email. Choose a topic below or type your question."
   };
   function answerFor(text) {
@@ -43,7 +43,7 @@
     if (/recover|recovery|phrase|lost|forgot|replace.*device|new phone/.test(q)) return answers.recovery;
     if (/log in|login|sign in|signin|one-time|one time|code/.test(q)) return answers.login;
     if (/contact|email|support|human|help desk/.test(q)) return answers.contact;
-    if (/demo|try|test/.test(q)) return answers.demo;
+    if (/proof|proven|audit|quantum|guarantee|secure|security|badge/.test(q)) return answers.proof; if (/demo|try|test/.test(q)) return answers.proof;
     if (/^(hi|hello|hey)\b/.test(q)) return answers.hello;
     return "I can answer questions about pricing, sign up, login, recovery, and contact email. Try one of the buttons below, or email " + email + ".";
   }
