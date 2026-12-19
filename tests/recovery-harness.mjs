@@ -60,7 +60,7 @@ for (const [label, variant] of [
   for (let i = 0; i < 6; i++) last = await recover(env, 'wrong-again-' + i);
   assert(last.status === 429, 'rate limit resets on success then limits again at 429 (got ' + last.status + ')');
 }
-console.log('ALL RECOVERY HARNESS TESTS PASSED');
+{ const env=makeEnv(); await seed(env); const r=await recover(env, PHRASE.replaceAll('-',' ')); assert(r.status===200 && r.body.username==='harnessuser' && r.body.profile && r.body.profile.username==='harnessuser' && r.body.one_time_code && r.body.recovery_phrase, 'recovery success response has username, profile.username, code and phrase'); const fs=await import('node:fs'); const src=fs.readFileSync(new URL('../js/signin-page.js', import.meta.url),'utf8'); assert(src.includes('(j.profile||j).username') && !src.includes('encodeURIComponent(j.profile'), 'frontend recovery rendering is null-safe for profile'); assert(src.includes("step2Group.forEach(function (el) { el.style.display = 'none'; });"), 'return login hides add-device buttons'); assert(src.includes('Cannot read properties'), 'raw JS errors are mapped to friendly text'); } console.log('ALL RECOVERY HARNESS TESTS PASSED');
 
 
 
