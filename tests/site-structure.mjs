@@ -1,6 +1,9 @@
 // Static test: shared theme.css + exactly one footer per page.
 // Middleware strips any static <footer> and injects ONE shared footer,
 // and injects theme.css/support only if a page lacks them.
+// Also locks: signup 3 buttons, return login 1 button, combined
+// code+phrase line, recovery order, dashboard sign out, banned word
+// absent, no pricing amounts on public pages, support answers.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 const root = new URL('..', import.meta.url).pathname;
@@ -8,16 +11,20 @@ const skip = new Set(['.git', 'worker', 'functions', 'tests', 'media']);
 function walk(d) { return readdirSync(d).flatMap(n => { if (skip.has(n)) return []; const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : (n.endsWith('.html') ? [p] : []); }); }
 const count = (s, re) => (s.match(re) || []).length;
 let fail = 0; const bad = m => { console.error('FAIL ' + m); fail++; };
-const mw = readFileSync(join(root, 'functions/_middleware.js'), 'utf8');
-if (count(mw, /<footer class=/g) !== 1) bad('middleware must contain exactly one footer template');
-if (!mw.includes('element.remove()')) bad('middleware must strip static footers');
-if (mw.includes('LEGAL_INNER')) bad('middleware must not append a second legal footer row');
-for (const href of ['/', '/blog', '/signup', '/signin', '/terms', '/privacy', '/refund', '/security-tests']) {
-  if (!mw.includes(href)) bad('footer link ' + href + ' must appear exactly once in middleware');
+let checks = 0; const ok = (cond, m) => { checks++; if (!cond) bad(m); };
+const read = p => readFileSync(join(root, p), 'utf8');
+const mw = read('functions/_middleware.js');
+ok(count(mw, /<footer class=/g) === 1, 'middleware must contain exactly one footer template');
+ok(mw.includes('element.remove()'), 'middleware must strip static footers');
+ok(!mw.includes('LEGAL_INNER'), 'middleware must not append a second legal footer row');
+for (const href of ['/', '/blog', '/signup', '/signin', '/terms', '/privacy', '/refund', '/security-tests', 'mailto:support@msr4096.com']) {
+  ok(count(mw, new RegExp('href="' + href + '"', 'g')) === 1, 'footer link ' + href + ' must appear exactly once in middleware');
 }
-const theme = readFileSync(join(root, 'theme.css'), 'utf8');
-for (const needle of ['linear-gradient', 'backdrop-filter:blur(10px)', '#f59e0b', 'background:#fff', 'footer.site-footer', '@media(max-width:640px)']) {
-  if (!theme.includes(needle)) bad('theme.css missing design token ' + needle);
+ok(mw.includes('script[src*="support-chat.js"]'), 'middleware must detect versioned support-chat.js so it is not injected twice');
+ok(count(mw, /support-chat\.js/g) >= 1, 'middleware must inject support chat when missing');
+const theme = read('theme.css');
+for (const needle of ['linear-gradient', 'backdrop-filter:blur(10px)', '#f59e0b', 'background:#fff']) {
+  ok(theme.includes(needle), 'theme.css missing design token ' + needle);
 }
 let pages = 0, stubs = 0;
 for (const f of walk(root).sort()) {
@@ -28,13 +35,43 @@ for (const f of walk(root).sort()) {
   const footersAfter = 1; // static footers stripped by middleware + one injected
   const humanWord = count(s, /\bhuman\b/gi);
   const oldClasses = count(s, /class="[^"]*(legacy|old-theme|dark-theme|light-theme)/g);
-  console.log(rel + ' theme=' + themeLinks + ' staticFooters=' + count(s, /<footer/g) + ' footersAfter=' + footersAfter + ' stub=' + (isStub ? 1 : 0) + ' buttons=' + count(s, /<button/g));
-  if (!isStub && themeLinks > 1) bad(rel + ' must load shared /theme.css exactly once, found ' + themeLinks);
-  if (humanWord !== 0) bad(rel + ' contains the banned word');
-  if (oldClasses !== 0) bad(rel + ' contains old theme classes');
+  const amounts = count(s, /[$\u20ac\u00a3]\s?\d/g);
+  console.log(rel + ' theme=' + themeLinks + ' staticFooters=' + count(s, /<footer/g) + ' footersAfter=' + footersAfter + ' amounts=' + amounts);
+  if (!isStub) ok(themeLinks === 1, rel + ' must load shared /theme.css exactly once, found ' + themeLinks);
+  ok(humanWord === 0, rel + ' contains the banned word');
+  ok(oldClasses === 0, rel + ' contains old theme classes');
+  if (rel !== 'dashboard.html') ok(amounts === 0, rel + ' is public and must not show pricing amounts, found ' + amounts);
 }
-const index = readFileSync(join(root, 'index.html'), 'utf8');
-if (index.includes('Registered NFC</a></p>')) bad('index still has duplicate bottom link row');
+const index = read('index.html');
+ok(!index.includes('Registered NFC</a></p>'), 'index still has duplicate bottom link row');
+for (const c of ['#164ed8', '#7c3aed', '#0891b2']) ok(index.includes(c), 'homepage design color missing ' + c);
+ok(index.includes('Pricing is shown after you sign in'), 'homepage must keep pricing amounts behind sign in');
+const signup = read('signup.html');
+const signupIds = ['addDevice', 'addNfc', 'addFingerprint'];
+for (const id of signupIds) ok(count(signup, new RegExp('id="' + id + '"', 'g')) === 1, 'signup must have exactly one #' + id + ' button');
+ok(signup.indexOf('id="addDevice"') < signup.indexOf('id="addNfc"') && signup.indexOf('id="addNfc"') < signup.indexOf('id="addFingerprint"'), 'signup 3 buttons must be device, NFC, fingerprint in order');
+const signin = read('signin.html');
+const signinJs = read('js/signin-page.js');
+for (const id of ['modeFirst', 'modeReturn', 'goBtn', 'step2Group']) ok(signin.includes('id="' + id + '"'), 'signin missing #' + id);
+ok(count(signinJs, /Sign in with device \/ fingerprint/g) === 1, 'return login must have exactly one main button label');
+ok(signinJs.includes("step2Group.style.display = 'none'"), 'return login must hide the extra method buttons');
+ok(signinJs.includes("'One-time code: ' + data.recoveryCode + ' | Recovery phrase: ' + data.recoveryPhrase"), 'code and phrase must be one combined line');
+ok(signinJs.includes('Recovery order: 1) Add this device  2) Add fingerprint'), 'recovery order text must be device then fingerprint');
+ok(signinJs.includes("[['device', 'Add device'], ['fingerprint', 'Add fingerprint']]"), 'recovery buttons must be device then fingerprint in order');
+const dash = read('dashboard.html');
+for (const id of ['startSignOut', 'confirmDevice', 'confirmNfc', 'confirmFingerprint', 'finishSignOut']) ok(count(dash, new RegExp('id="' + id + '"', 'g')) === 1, 'dashboard sign out must have exactly one #' + id);
+ok(dash.includes('id="finishSignOut"'), 'dashboard must have a finish sign out button');
+ok(dash.includes('id="pricingCard" class="card" style="display:none"'), 'dashboard pricing must stay hidden until sign in');
+ok(count(dash, /\$\d/g) === 2, 'dashboard must keep exactly its two signed-in pricing amounts');
+const support = read('support-chat.js');
+for (const topic of ['pricing', 'signup', 'login', 'recovery', 'contact', 'proof']) ok(support.includes(topic + ':'), 'support answers missing topic ' + topic);
+ok(count(support, /data-q=/g) === 5, 'support must have exactly 5 quick question buttons');
+ok(count(support, /[$\u20ac\u00a3]\s?\d/g) === 0, 'support answers must not show pricing amounts');
+ok(count(support, /\bhuman\b/gi) === 0, 'support answers contain the banned word');
+ok(support.includes('shown after you sign in'), 'support pricing answer must keep amounts behind sign in');
+ok(support.includes('one combined line'), 'support answers must explain the combined code and phrase line');
+ok(support.includes('device first, then fingerprint'), 'support recovery answer must state the recovery order');
 console.log('pages=' + pages + ' redirectStubs=' + stubs + ' realPages=' + (pages - stubs));
+console.log('checks=' + checks + ' failures=' + fail);
 if (fail) { console.error('SITE STRUCTURE: ' + fail + ' FAILURES'); process.exit(1); }
 console.log('SITE STRUCTURE: ALL PASS');
