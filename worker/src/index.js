@@ -25,7 +25,7 @@ async function makeSession(env,user,req,cred){const token=b64u(rnd(32)),h=await 
 function pubUser(u,token){return{ok:true,session_token:token,expires_in:3600,username:u.username,email:u.email,name:u.name,phone:u.phone||'',tier:u.tier||'free',devices_registered:(u.credentials||[]).length,created_at:u.created||null,credential_methods:(u.credentials||[]).map(c=>c.method||'passkey'),passkey_registered:(u.credentials||[]).length>0}}
 const WORDS=['amber','arrow','atlas','breeze','cinder','cobalt','comet','copper','delta','ember','falcon','forest','garnet','harbor','indigo','juniper','karma','lagoon','lunar','marble','nebula','onyx','orbit','pepper','quartz','raven','saffron','tundra','velvet','willow','zephyr','zinc'];
 function recoveryPhrase(){return[...rnd(12)].map(b=>WORDS[b%WORDS.length]).join('-')}
-export default{async fetch(req,env){const url=new URL(req.url);try{
+export class RateLimiter{constructor(state){this.state=state}async fetch(req){const b=await req.json().catch(()=>({}));const key=String(b.key||'x');const now=Date.now();let rec=await this.state.storage.get(key);if(!rec||rec.exp<now)rec={n:0,exp:now+3600000};rec.n++;await this.state.storage.put(key,rec);return Response.json({n:rec.n,limited:rec.n>5})}} async function rlHit(env,key){try{const stub=env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName(key));const r=await stub.fetch('https://rl/hit',{method:'POST',body:JSON.stringify({key})});return await r.json()}catch(e){return{n:0,limited:false}}} export default{async fetch(req,env){const url=new URL(req.url);try{
 if(req.method==='OPTIONS')return json({ok:true});
 if(url.pathname==='/health')return json({ok:true,service:'MSR 4096 secure auth'});
 if(url.pathname==='/tiers'||url.pathname==='/pricing')return json({ok:true,tiers:TIERS});
