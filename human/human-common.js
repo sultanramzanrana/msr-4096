@@ -62,7 +62,7 @@ const MSRHuman = (() => {
     try { localStorage.removeItem(key); } catch (e) {}
   }
   function loadSecretLocally(key) {
-    const v = localStorage.getItem(key);
+    localStorage.removeItem(key); const v = null;
     if (v) el("secret").value = v;
   }
   return { b64ToBytes, bytesToB64, hexToBytes, presenceCode, secondsLeft,
