@@ -24,7 +24,7 @@ for (const f of walk(root).sort()) {
   const rel = relative(root, f); if (rel.startsWith('google')) continue;
   const s = readFileSync(f, 'utf8'); pages++;
   const isStub = /http-equiv="refresh"/.test(s); if (isStub) stubs++;
-  const themeLinks = count(s, /href="\/?theme\.css"/g);
+  const themeLinks = count(s, /href="\/?theme\.css(\?[^"]*)?"/g);
   const footersAfter = 1; // static footers stripped by middleware + one injected
   const humanWord = count(s, /\bhuman\b/gi);
   const oldClasses = count(s, /class="[^"]*(legacy|old-theme|dark-theme|light-theme)/g);
