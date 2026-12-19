@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><title>diag</title><pre id=o>loading</pre><script>
+(async()=>{try{
+let u='diag'+Date.now();
+let r=await fetch('https://msr-4096.sultanramzanrana.workers.dev/auth/register/options',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,email:'diag@example.com',name:'Diag Test',phone:'+971500000000',method:'device',kind:'device'})});
+let t=await r.text();
+document.getElementById('o').textContent='HTTP '+r.status+' user='+u+'\n'+t.slice(0,6000);
+}catch(e){document.getElementById('o').textContent='ERR '+e.name+': '+e.message}})();
+</script>
