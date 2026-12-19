@@ -23,7 +23,7 @@ if (step2Heading) { step2Group.push(step2Heading); var n = step2Heading.nextElem
 if (confirmBtns[0].el && confirmBtns[0].el.parentElement) step2Group.push(confirmBtns[0].el.parentElement);
 var mode = 'first';
 var busy = false;
-function say(msg) { if (outEl) outEl.textContent = msg; if (statusEl) statusEl.textContent = msg; }
+function say(msg) { if (outEl) { outEl.style.display = 'block'; outEl.textContent = msg; } if (statusEl) statusEl.style.display = 'none'; } var introEl = $('intro'); if (step2Group[1]) step2Group[1].textContent = 'Confirm with your device or fingerprint.';
 function identifier() { return (identifierEl.value || '').trim(); }
 function setMode(next) {
 mode = next === 'return' ? 'return' : 'first';
@@ -37,14 +37,14 @@ if (codeField) codeField.style.display = '';
 step2Group.forEach(function (el) { el.style.display = 'none'; });
 if (step3Heading) step3Heading.textContent = 'Step 2. Sign in';
 goBtn.textContent = 'Sign in with one-time code';
-say('First login: enter your username, email or phone and the one-time MSR96 code you received at sign up.');
+if (introEl) introEl.textContent = 'First login: use the one-time MSR96 code you received at sign up.'; say('First login: enter your username, email or phone and the one-time MSR96 code you received at sign up.');
 } else {
 if (codeField) codeField.style.display = 'none';
 if (codeEl) codeEl.value = '';
 step2Group.forEach(function (el) { el.style.display = ''; });
 if (step3Heading) step3Heading.textContent = 'Step 3. Sign in';
 goBtn.textContent = 'Sign in with device / fingerprint';
-say('Return login: enter your username, email or phone, then confirm with your device or fingerprint.');
+if (introEl) introEl.textContent = 'Return login: confirm with your device or fingerprint. No code needed.'; say('Return login: enter your username, email or phone, then confirm with your device or fingerprint.');
 }
 goBtn.disabled = false;
 }
