@@ -57,7 +57,7 @@ await put(env,'user:'+pend.username,user);await put(env,'email:'+user.email,user
 const token=await makeSession(env,user,req,cred.id);
 return json({...pubUser(user,token),recovery_phrase:phrase,one_time_code:code,security_tier:synced?'synced-warning':'device-bound',warning:synced?'Android created a synced passkey. Accepted with warning tier; add a device-bound hardware/NFC key for maximum security.':undefined})}
 if((url.pathname==='/auth/login/options'||url.pathname==='/auth/recovery/options')&&req.method==='POST'){
-let username=String(body.username||body.identifier||'').trim().toLowerCase();let user=await get(env,'user:'+username);if(!user){const idx=await get(env,(username.includes('@')?'email:':'phone:')+username.replace(/[^0-9+@.a-z_-]/g,''));if(idx){username=idx;user=await get(env,'user:'+username)}}
+let username=String(body.username||body.identifier||'').trim().toLowerCase();if(url.pathname==='/auth/recovery/options'){try{const stub=env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName('rec:'+username+':'+(req.headers.get('cf-connecting-ip')||'unknown')));const rr=await stub.fetch('https://rl/hit',{method:'POST',body:JSON.stringify({key:'rec'})});const rj=await rr.json();if(rj.limited)return json({ok:false,error:'too many recovery attempts, try later'},429);}catch(e){}}let user=await get(env,'user:'+username);if(!user){const idx=await get(env,(username.includes('@')?'email:':'phone:')+username.replace(/[^0-9+@.a-z_-]/g,''));if(idx){username=idx;user=await get(env,'user:'+username)}}
 if(!user)return json({ok:false,error:'account not found, please register again'},404);
 const challenge=b64u(rnd(32)),challengeId=b64u(rnd(24));
 await put(env,'challenge:'+challengeId,{username,challenge,exp:Date.now()+3e5},300);
