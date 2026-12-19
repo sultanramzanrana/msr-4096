@@ -1,0 +1,100 @@
+name: word-sweep
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/word-sweep.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sweep wording and rename URLs
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+          root = pathlib.Path('.')
+          reps = [
+           ('quantum-resistant-human-encryption','quantum-resistant-fingerprint-encryption'),
+           ('human/human-common.js','verify/verify-common.js'),
+           ('human-common.js','verify-common.js'),
+           ('human-device','registered-device'),
+           ('human-fingerprint','live-fingerprint'),
+           ('human-nfc','registered-nfc'),
+           ('human.css','verify.css'),
+           ('/human/','/verify/'),('"human/','"verify/'),("'human/","'verify/"),('(human/','(verify/'),
+           ('Human-Verified','Fingerprint-Verified'),('human-verified','fingerprint-verified'),('HUMAN-VERIFIED','FINGERPRINT-VERIFIED'),
+           ('Human Verified','Fingerprint Verified'),('human verified','fingerprint verified'),
+           ('Human verification','Fingerprint verification'),('human verification','fingerprint verification'),
+           ('Human Verification','Fingerprint Verification'),
+           ('Human fingerprint','Live fingerprint'),('human fingerprint','live fingerprint'),('Human Fingerprint','Live Fingerprint'),
+           ('Human device','Registered device'),('human device','registered device'),('Human Device','Registered Device'),
+           ('Human NFC','Registered NFC'),('human NFC','registered NFC'),
+           ('Human encryption','Fingerprint encryption'),('human encryption','fingerprint encryption'),('Human Encryption','Fingerprint Encryption'),
+           ('right human','right person'),('Right human','Right person'),
+           ('human present','person present'),('Human present','Person present'),
+           ('a human','a person'),('A human','A person'),('the human','the person'),('The human','The person'),
+           ('humans','people'),('Humans','People'),
+          ]
+          exts = {'.html','.js','.css','.txt','.md','.xml','.json','.svg','.yml','.yaml','.toml'}
+          skip = {'.github/workflows/word-sweep.yml','_redirects'}
+          for p in root.rglob('*'):
+              if not p.is_file() or '.git' in p.parts: continue
+              rel = p.as_posix()
+              if rel in skip or p.suffix.lower() not in exts: continue
+              try: s = p.read_text(encoding='utf-8')
+              except Exception: continue
+              o = s
+              for a,b in reps: s = s.replace(a,b)
+              s = re.sub(r'\bHUMAN\b','FINGERPRINT',s)
+              s = re.sub(r'\bHuman\b','Fingerprint',s)
+              s = re.sub(r'\bhuman\b','fingerprint',s)
+              s = s.replace('human-','fingerprint-').replace('human_','fingerprint_')
+              s = s.replace('Human-','Fingerprint-').replace('Human_','Fingerprint_')
+              s = re.sub(r'human(?=[A-Z])','fingerprint',s)
+              s = re.sub(r'Human(?=[A-Z])','Fingerprint',s)
+              s = s.replace('fingerprint fingerprint','fingerprint').replace('Fingerprint fingerprint','Fingerprint')
+              if s != o: p.write_text(s,encoding='utf-8'); print('edited',rel)
+          def move(src,dst):
+              src=pathlib.Path(src); dst=pathlib.Path(dst)
+              if src.exists() and not dst.exists():
+                  dst.parent.mkdir(parents=True,exist_ok=True); src.rename(dst); print('moved',src,dst)
+          move('blog/quantum-resistant-human-encryption.html','blog/quantum-resistant-fingerprint-encryption.html')
+          for n in ['device','fingerprint','nfc']:
+              move(f'human/{n}.html',f'verify/{n}.html')
+          move('human/human-common.js','verify/verify-common.js')
+          for p in list(root.rglob('*')):
+              if p.is_file() and '.git' not in p.parts and 'human' in p.name:
+                  new = p.name.replace('human-device','registered-device').replace('human-fingerprint','live-fingerprint').replace('human-nfc','registered-nfc').replace('human','fingerprint')
+                  move(str(p),str(p.with_name(new)))
+          def stub(path,target):
+              p=pathlib.Path(path); p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Redirecting — MSR 4096</title><link rel="canonical" href="'+target+'"><meta http-equiv="refresh" content="0;url='+target+'"></head><body><p>This page has moved. <a href="'+target+'">Continue</a></p><script>location.replace("'+target+'")</script></body></html>',encoding='utf-8')
+          stub('blog/quantum-resistant-human-encryption.html','/blog/quantum-resistant-fingerprint-encryption')
+          for n in ['device','fingerprint','nfc']:
+              stub(f'human/{n}.html',f'/verify/{n}')
+          red = pathlib.Path('_redirects')
+          old = red.read_text(encoding='utf-8') if red.exists() else ''
+          lines = [
+           '/blog/quantum-resistant-human-encryption /blog/quantum-resistant-fingerprint-encryption 301',
+           '/blog/quantum-resistant-human-encryption.html /blog/quantum-resistant-fingerprint-encryption 301',
+           '/human/device /verify/device 301','/human/device.html /verify/device 301',
+           '/human/fingerprint /verify/fingerprint 301','/human/fingerprint.html /verify/fingerprint 301',
+           '/human/nfc /verify/nfc 301','/human/nfc.html /verify/nfc 301',
+          ]
+          for l in lines:
+              if l not in old: old = old.rstrip()+'\n'+l+'\n' if old.strip() else l+'\n'
+          red.write_text(old,encoding='utf-8')
+          wf = pathlib.Path('.github/workflows/word-sweep.yml')
+          if wf.exists(): wf.unlink()
+          print('done')
+          PY
+      - name: Commit sweep
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Replace public wording and rename URLs with redirects"
+          git push
