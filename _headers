@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://giscus.app; style-src 'self' 'unsafe-inline' https://giscus.app; img-src 'self' data: blob: https://hits.sh https://giscus.app; font-src 'self' data:; connect-src 'self' https://msr-4096.sultanramzanrana.workers.dev https://giscus.app https://hits.sh; frame-src https://giscus.app; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://giscus.app; style-src 'self' 'unsafe-inline' https://giscus.app; img-src 'self' data: blob: https://hits.sh https://giscus.app; font-src 'self' data:; connect-src 'self' https://msr-4096.sultanramzanrana.workers.dev https://giscus.app https://hits.sh; manifest-src 'self'; media-src 'self' data: blob:; frame-src https://giscus.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://giscus.app; object-src 'none'; worker-src 'self' blob:
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
