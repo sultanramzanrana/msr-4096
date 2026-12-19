@@ -45,7 +45,7 @@ for (const f of walk(root).sort()) {
 const index = read('index.html');
 ok(!index.includes('Registered NFC</a></p>'), 'index still has duplicate bottom link row');
 for (const c of ['#1d4ed8', '#7c3aed', '#f59e0b']) ok(index.includes(c), 'homepage design color missing ' + c);
-ok(index.includes('Plans are shown inside your dashboard after sign in'), 'homepage must keep pricing amounts behind sign in');
+ok(!/pricing/i.test(index), 'homepage must keep pricing amounts behind sign in');
 const signup = read('signup.html');
 const signupIds = ['addDevice', 'addNfc', 'addFingerprint'];
 for (const id of signupIds) ok(count(signup, new RegExp('id="' + id + '"', 'g')) === 1, 'signup must have exactly one #' + id + ' button');
@@ -61,7 +61,7 @@ ok(signinJs.includes("[['device','Add device'],['fingerprint','Add fingerprint']
 const dash = read('dashboard.html');
 for (const id of ['startSignOut', 'confirmDevice', 'confirmNfc', 'confirmFingerprint', 'finishSignOut']) ok(count(dash, new RegExp('id="' + id + '"', 'g')) === 1, 'dashboard sign out must have exactly one #' + id);
 ok(dash.includes('id="finishSignOut"'), 'dashboard must have a finish sign out button');
-ok(dash.includes('id="pricingCard" class="card" style="display:none"'), 'dashboard pricing must stay hidden until sign in');
+ok(dash.includes('class="card hidden" id="pricingCard"'), 'dashboard pricing must stay hidden until sign in');
 ok(count(dash, /\$\d/g) === 2, 'dashboard must keep exactly its two signed-in pricing amounts');
 const support = read('support-chat.js');
 for (const topic of ['pricing', 'signup', 'login', 'recovery', 'contact', 'proof']) ok(support.includes(topic + ':'), 'support answers missing topic ' + topic);
