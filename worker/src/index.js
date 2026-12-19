@@ -34,11 +34,11 @@ if(url.pathname==='/check-username'){const u=(url.searchParams.get('username')||
 if(url.pathname.startsWith('/auth/')){const ip=req.headers.get('cf-connecting-ip')||'unknown';const k='iprl:'+await hashHex(ip);const n=(await get(env,k))||0;if(n>=120)return json({ok:false,error:'rate limited'},429);await put(env,k,n+1,60)}
 const body=req.method==='POST'?await req.json().catch(()=>({})):{};
 if(url.pathname==='/auth/register/options'&&req.method==='POST'){
-const username=String(body.username||'').trim().toLowerCase(),email=String(body.email||'').trim().toLowerCase(),name=String(body.name||'').trim();
+let username=String(body.username||'').trim().toLowerCase(),email=String(body.email||'').trim().toLowerCase(),name=String(body.name||'').trim();
 if(!/^[a-z0-9_.-]{3,32}$/.test(username)||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return json({ok:false,error:'invalid username or email'},400);
-if(await get(env,'user:'+username))return json({ok:false,error:'username already registered, please sign in'},409);
+let existingUser=await get(env,'user:'+username);let isRecovery=false;if(existingUser){if(body.recovery_token&&existingUser.sessionHashes&&existingUser.sessionHashes.includes(await hashHex(String(body.recovery_token)))){isRecovery=true;email=existingUser.email;name=existingUser.name;}else return json({ok:false,error:'username already registered, please sign in'},409);}
 const challenge=b64u(rnd(32)),pendingId=b64u(rnd(24)),userId=b64u(rnd(16));
-await put(env,'pending:'+pendingId,{username,email,name,phone:String(body.phone||'').replace(/[^0-9+]/g,''),challenge,userId,exp:Date.now()+3e5},300);
+await put(env,'pending:'+pendingId,{username,email,name,phone:String(body.phone||'').replace(/[^0-9+]/g,''),challenge,userId,recovery:isRecovery,exp:Date.now()+3e5},300);
 return json({ok:true,pendingId,publicKey:{challenge,rp:{id:RP,name:'MSR 4096'},user:{id:userId,name:username,displayName:name||username},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',authenticatorSelection:{authenticatorAttachment:body.method==='nfc'?'cross-platform':'platform',residentKey:'discouraged',requireResidentKey:false,userVerification:'required'},excludeCredentials:[]}})}
 if(url.pathname==='/auth/register/verify'&&req.method==='POST'){
 const pend=await get(env,'pending:'+body.pendingId);if(!pend||pend.exp<Date.now())return json({ok:false,error:'registration challenge expired, start again'},400);
@@ -50,7 +50,7 @@ const att=cbor(attBuf);if(att.get('fmt')!=='none')return json({ok:false,error:'a
 const ad=att.get('authData');const{flags,synced}=await checkAuthData(ad);if(!(flags&64))return json({ok:false,error:'no attested credential data'},400);
 let o=37+16;const idLen=(ad[o]<<8)|ad[o+1];o+=2;const credId=ad.slice(o,o+idLen);o+=idLen;
 if(b64u(credId)!==cred.id)return json({ok:false,error:'credential id mismatch'},400);
-const cose=cbor(ad.slice(o));await importKey(cose);
+const cose=cbor(ad.slice(o));await importKey(cose);if(pend.recovery){let ru=await get(env,'user:'+pend.username);if(!ru)return json({ok:false,error:'account not found'},404);ru.credentials=[...(ru.credentials||[]),{id:cred.id,cose:b64u(ad.slice(o)),alg:cose.get(3),counter:0,method:body.method||'passkey',synced:!!synced,securityTier:synced?'synced-warning':'device-bound'}];await put(env,'user:'+pend.username,ru);await audit(env,ru.username,'recovery_credential_registered');const rtoken=await makeSession(env,ru,req,cred.id);return json({...pubUser(ru,rtoken),recovered:true});}
 const phrase=recoveryPhrase();
 const code='MSR96-'+b64u(rnd(6)).replace(/[^A-Z0-9]/gi,'').slice(0,8).toUpperCase();const user={username:pend.username,email:pend.email,name:pend.name,phone:pend.phone||'',codeHash:await recHash(code),codeExp:Date.now()+864e5,tier:'free',created:Date.now(),recoveryHash:await recHash(phrase),credentials:[{id:cred.id,cose:b64u(ad.slice(o)),alg:cose.get(3),counter:0,method:body.method||'passkey',synced:!!synced,securityTier:synced?'synced-warning':'device-bound'}],sessionHashes:[]};
 await put(env,'user:'+pend.username,user);await put(env,'email:'+user.email,user.username);if(user.phone)await put(env,'phone:'+user.phone,user.username);await audit(env,user.username,'registered');
@@ -71,17 +71,17 @@ let ok=false;try{ok=(await recHash(code,String(user.codeHash).split(':')[0]))===
 if(!ok){await audit(env,user.username,'first_signin_code_failed');return json({ok:false,error:'wrong one-time code. Check the code shown at signup and try again.'},401)}
 user.codeHash=null;user.codeExp=null;await put(env,'user:'+user.username,user);await audit(env,user.username,'first_signin');
 const token=await makeSession(env,user,req,null);return json(pubUser(user,token))}
-if(url.pathname==='/auth/login/verify'&&req.method==='POST'){
+if((url.pathname==='/auth/login/verify'||url.pathname==='/auth/recover')&&req.method==='POST'){
 const ch=await get(env,'challenge:'+body.challengeId);if(!ch||ch.exp<Date.now())return json({ok:false,error:'login challenge expired or replayed, start again'},400);
 await db(env).delete('challenge:'+body.challengeId);
 const user=await get(env,'user:'+ch.username);if(!user)return json({ok:false,error:'account not found'},404);
-if(body.recoveryPhrase){
+if(body.recoveryPhrase||body.recovery_phrase){body.recoveryPhrase=body.recoveryPhrase||body.recovery_phrase;
 const rl=(await get(env,'rl:'+user.username))||0;if(rl>=5){await audit(env,user.username,'recovery_rate_limited');return json({ok:false,error:'too many recovery attempts, try later'},429)}
 let ok=false;try{ok=(await recHash(String(body.recoveryPhrase).trim().toLowerCase(),String(user.recoveryHash).split(':')[0]))===user.recoveryHash}catch(_){}
 if(!ok){await put(env,'rl:'+user.username,rl+1,3600);await audit(env,user.username,'recovery_failed');return json({ok:false,error:'invalid recovery phrase'},401)}
 await db(env).delete('rl:'+user.username);
 for(const h of user.sessionHashes||[])await db(env).delete('session:'+h);
-user.sessionHashes=[];user.credentials=[];const phrase=recoveryPhrase();user.recoveryHash=await recHash(phrase);
+user.sessionHashes=[];user.credentials=[];const phrase=recoveryPhrase();user.recoveryHash=await recHash(phrase);const newCode='MSR96-'+b64u(rnd(6)).replace(/[^A-Z0-9]/gi,'').slice(0,8).toUpperCase();user.codeHash=await recHash(newCode);user.codeExp=Date.now()+864e5;
 await put(env,'user:'+user.username,user);await audit(env,user.username,'recovery_used_old_keys_revoked_notification');
 const token=await makeSession(env,user,req,null);
 return json({...pubUser(user,token),recovery_phrase:phrase,note:'old credentials, sessions and recovery phrase revoked; re-register a device-bound passkey'})}
