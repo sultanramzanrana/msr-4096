@@ -77,7 +77,7 @@ await db(env).delete('challenge:'+body.challengeId);
 const user=await get(env,'user:'+ch.username);if(!user)return json({ok:false,error:'account not found'},404);
 if(body.recoveryPhrase||body.recovery_phrase){body.recoveryPhrase=body.recoveryPhrase||body.recovery_phrase;
 const rl=(await get(env,'rl:'+user.username))||0;if(rl>=5){await audit(env,user.username,'recovery_rate_limited');return json({ok:false,error:'too many recovery attempts, try later'},429)}
-let ok=false;try{ok=(await recHash(String(body.recoveryPhrase||body.recovery_phrase||'').split(/recovery phrase\s*:/i).pop().trim().toLowerCase(),String(user.recoveryHash).split(':')[0]))===user.recoveryHash}catch(_){}
+let ok=false;try{ok=(await recHash(String(body.recoveryPhrase||body.recovery_phrase||'').split(/recovery phrase\s*:/i).pop().trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase(),String(user.recoveryHash).split(':')[0]))===user.recoveryHash}catch(_){}
 if(!ok){await put(env,'rl:'+user.username,rl+1,3600);await audit(env,user.username,'recovery_failed');return json({ok:false,error:'invalid recovery phrase'},401)}
 await db(env).delete('rl:'+user.username);
 for(const h of user.sessionHashes||[])await db(env).delete('session:'+h);
