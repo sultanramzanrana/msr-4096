@@ -3,7 +3,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-18",
   "workers_dev": true,
-  "kv_namespaces": [{"binding": "MSR96_KV", "id": "6054093a52ef47e2b6196e537b41f3e4"}]
+  "kv_namespaces": [{"binding": "MSR96_KV", "id": "6054093a52ef47e2b6196e537b41f3e4"}], "durable_objects": {"bindings": [{"name": "RATE_LIMITER", "class_name": "RateLimiter"}]}, "migrations": [{"tag": "v1", "new_sqlite_classes": ["RateLimiter"]}]
 }
 
 
