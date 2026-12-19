@@ -12,3 +12,4 @@ jobs:
           node-version: '20'
       - run: npm install --no-save hash-wasm
       - run: node tests/recovery-protections-harness.mjs
+# rerun after harness fix
