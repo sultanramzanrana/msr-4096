@@ -22,8 +22,8 @@ var step2Group = [];
 if (step2Heading) { step2Group.push(step2Heading); var n = step2Heading.nextElementSibling; if (n && n.tagName === 'P') step2Group.push(n); }
 if (confirmBtns[0].el && confirmBtns[0].el.parentElement) step2Group.push(confirmBtns[0].el.parentElement);
 var qs = new URLSearchParams(location.search); var mode = qs.get('mode') === 'return' ? 'return' : 'first'; if (qs.get('u') || qs.get('username')) identifierEl.value = qs.get('u') || qs.get('username');
-var busy = false;
-function say(msg) { if (outEl) { outEl.style.display = 'block'; outEl.textContent = msg; } if (statusEl) statusEl.style.display = 'none'; } var introEl = $('intro'); if (step2Group[1]) step2Group[1].textContent = 'Confirm with your device or fingerprint.';
+var busy = false; var introEl = $('intro');
+function say(msg) { if (outEl) { outEl.style.display = 'block'; outEl.textContent = msg; } if (statusEl) statusEl.style.display = 'none'; } if (step2Group[1]) step2Group[1].textContent = 'Confirm with your device or fingerprint.';
 function identifier() { return (identifierEl.value || '').trim(); }
 function setMode(next) {
 mode = next === 'return' ? 'return' : 'first';
