@@ -33,7 +33,7 @@
     login: "To log in:\nFirst sign-in: choose First sign-in, enter your email, phone, or username, confirm this device and fingerprint, then enter your one-time code.\n\nReturning sign-in: choose Returning sign-in and verify with your saved device and fingerprint. If this is a new device or fingerprint, confirm adding it when asked.",
     recovery: "If you lost your old device or fingerprint:\n1. Open Sign in and choose recovery.\n2. Enter your email, phone, or username.\n3. Confirm the new device and new fingerprint.\n4. Enter your recovery phrase.\n\nYour recovery phrase replaces the old device and fingerprint. Never share your recovery phrase with anyone.",
     contact: "You can contact MSR 4096 support by email:\n" + email + "\n\nPlease do not email your one-time code, recovery phrase, or fingerprint details.",
-    demo: "Open the Dashboard to try the interactive demos: Personal lock a file or app, Company add a member and verify, and Enterprise verify financial accounts. The demos run in your browser only.",
+    demo: "Open the Dashboard to try the live security checks: Personal lock a file or app, Company add a member and verify, and Enterprise verify financial accounts. The demos run in your browser only.",
     hello: "Hello! I can help with pricing, sign up, login, recovery, and contact email. Choose a topic below or type your question."
   };
   function answerFor(text) {
