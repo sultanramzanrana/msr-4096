@@ -18,3 +18,5 @@ jobs:
 
 
       - run: node tests/kv-writes-harness.mjs
+        
+      - run: node tests/site-structure.mjs
