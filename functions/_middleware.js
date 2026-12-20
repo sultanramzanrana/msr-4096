@@ -3,18 +3,25 @@
 // shared theme.css and support script are present (static links preferred).
 const FOOTER =
   '<footer class="site-footer">' +
-  '<nav aria-label="Site">' +
+  '<div class="footer-grid">' +
+  '<div><h3>MSR <span>4096</span></h3>' +
+  '<p>96 Security Ecosystem: MSR 4096 master core, 96 Digital Vault and 96 Distribution. Fingerprint-verified security with honest limits.</p></div>' +
+  '<div><h3>Product</h3>' +
   '<a href="/">Home</a>' +
-  '<a href="/blog">Blogs</a>' +
   '<a href="/signup">Sign up</a>' +
   '<a href="/signin">Sign in</a>' +
+  '<a href="/security-tests">Security tests</a></div>' +
+  '<div><h3>Learn</h3>' +
+  '<a href="/blog">Blogs</a>' +
+  '<a href="/blog/96-security-ecosystem.html">96 Security Ecosystem</a>' +
+  '<a href="/blog/96-distribution-distributed-authentication-vault.html">96 Distribution</a></div>' +
+  '<div><h3>Company</h3>' +
   '<a href="/terms">Terms</a>' +
   '<a href="/privacy">Privacy</a>' +
   '<a href="/refund">Refund</a>' +
-  '<a href="/security-tests">Security tests</a>' +
-  '<a href="mailto:sultanramzanrana@muse.ai">Support</a>' +
-  '</nav>' +
-  '<p>\u00a9 2026 MSR 4096 \u00b7 Sultan Ramzan. All rights reserved.</p>' +
+  '<a href="mailto:sultanramzanrana@muse.ai">Support</a></div>' +
+  '</div>' +
+  '<p class="footer-bottom">\u00a9 2026 MSR 4096 \u00b7 Sultan Ramzan. All rights reserved.</p>' +
   '</footer>';
 
 export async function onRequest(context) {

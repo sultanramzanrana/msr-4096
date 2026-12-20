@@ -92,3 +92,49 @@ footer p{color:#fff!important;margin:0!important}
 .w-100{width:100%}.text-center{text-align:center}.text-muted{color:var(--m-muted)!important}.text-orange{color:var(--m-orange-deep)!important}.fw-bold{font-weight:800}
 #usernameStatus{font-weight:800;margin:4px 0 10px}
 #usernameStatus:empty,#out:empty,#status:empty,.status:empty,.out:empty,.output:empty,pre:empty,section:empty,p:empty,div:empty{display:none!important}
+
+/* Normal website structure: navbar, hero, cards, accordion, footer */
+body.home{padding:0 0 40px!important;background:#fff!important}
+body.home>*{max-width:none!important}
+.navbar{position:sticky;top:0;z-index:30;background:var(--m-black)!important;border:0!important;border-radius:0!important;box-shadow:0 6px 24px rgba(10,10,10,.25)}
+.navbar .container{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px}
+.navbar .brand-name{color:#fff!important;font-size:22px;font-weight:900;text-decoration:none;letter-spacing:.02em}
+.navbar .brand-name span{color:var(--m-orange)}
+.navbar nav{display:flex;flex-wrap:wrap;gap:8px;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.navbar nav a{color:#fff!important;text-decoration:none;font-weight:800;padding:9px 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35)}
+.navbar nav a.cta{background:var(--m-orange);border-color:var(--m-orange);color:#fff!important}
+.hero{background:var(--m-black);color:#fff;text-align:center;padding:72px 18px 64px;border-bottom:6px solid var(--m-orange)}
+.hero h1{color:#fff!important;font-size:clamp(34px,6vw,58px)!important;max-width:820px;margin:0 auto 16px!important}
+.hero h1 span{color:var(--m-orange)}
+.hero .lead{color:#e8e8e8!important;font-size:clamp(17px,2.4vw,21px);max-width:720px;margin:0 auto 28px}
+.hero .actions{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.btn{display:inline-block;padding:14px 30px;border-radius:999px;font-weight:900;text-decoration:none;font-size:17px}
+.btn-orange{background:var(--m-orange);color:#fff!important;box-shadow:0 10px 26px rgba(249,115,22,.45)}
+.btn-outline{background:transparent;color:#fff!important;border:2px solid #fff}
+.section{padding:56px 0 8px}
+.section h2{text-align:center;font-size:clamp(26px,4vw,36px)!important;margin:0 0 10px!important}
+.section .sub{text-align:center;color:var(--m-muted)!important;max-width:680px;margin:0 auto 30px}
+.cards{display:grid;grid-template-columns:1fr;gap:18px}
+@media(min-width:768px){.cards{grid-template-columns:repeat(3,1fr)}}
+.feature-card{background:#fff;border:1.5px solid var(--m-line);border-top:5px solid var(--m-orange);border-radius:var(--m-radius);padding:26px;box-shadow:var(--m-shadow)}
+.feature-card h3{margin:0 0 10px!important}
+.feature-card p{margin:0;color:var(--m-muted)!important}
+.eco-card{background:var(--m-black);border-radius:var(--m-radius);padding:28px;box-shadow:var(--m-shadow)}
+.eco-card h3{color:#fff!important;margin:0 0 10px!important}
+.eco-card h3 span{color:var(--m-orange)}
+.eco-card p{color:#dcdcdc!important;margin:0 0 14px}
+.eco-card a{color:var(--m-orange)!important}
+.accordion{max-width:820px;margin:0 auto;display:grid;gap:12px}
+.accordion details{background:#fff;border:1.5px solid var(--m-line);border-radius:14px;padding:4px 20px}
+.accordion summary{cursor:pointer;font-weight:900;padding:14px 0;color:var(--m-black)}
+.accordion details p{margin:0 0 16px;color:var(--m-muted)!important}
+body.home .card{max-width:880px;margin:22px auto!important}
+footer.site-footer{max-width:1120px!important;text-align:left!important;padding:38px 30px 26px!important;border-radius:20px!important}
+.footer-grid{display:grid;grid-template-columns:1fr;gap:26px}
+@media(min-width:768px){.footer-grid{grid-template-columns:2fr 1fr 1fr 1fr}}
+.footer-grid h3{color:#fff!important;margin:0 0 12px!important;font-size:17px!important}
+.footer-grid h3 span{color:var(--m-orange)}
+.footer-grid a{display:block;color:#dcdcdc!important;font-weight:700;text-decoration:none;padding:4px 0}
+.footer-grid p{color:#bdbdbd!important}
+.footer-bottom{border-top:1px solid rgba(255,255,255,.2);margin-top:26px;padding-top:16px;text-align:center}
+@media(max-width:767px){.hero{padding:48px 16px 44px}.navbar .container{flex-direction:column}.btn{width:100%;text-align:center}}
