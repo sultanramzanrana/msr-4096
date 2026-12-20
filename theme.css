@@ -138,3 +138,29 @@ footer.site-footer{max-width:1120px!important;text-align:left!important;padding:
 .footer-grid p{color:#bdbdbd!important}
 .footer-bottom{border-top:1px solid rgba(255,255,255,.2);margin-top:26px;padding-top:16px;text-align:center}
 @media(max-width:767px){.hero{padding:48px 16px 44px}.navbar .container{flex-direction:column}.btn{width:100%;text-align:center}}
+
+/* Phone adjustment fixes 2026-12-20: button errors and alignment */
+.btn{width:auto!important;margin:0!important}
+.hero .actions .btn{min-width:min(260px,100%)}
+.navbar nav a{display:inline-flex;align-items:center;min-height:44px}
+.modes,.methods{grid-template-columns:1fr 1fr!important}
+.methods{grid-template-columns:1fr!important}
+@media(min-width:640px){.methods{grid-template-columns:repeat(3,1fr)!important}}
+.modes button,.methods button{margin:0!important}
+.modes button.active{background:var(--m-black)!important;color:#fff!important;border-color:var(--m-black)!important}
+button.secondary.active{background:var(--m-black)!important;color:#fff!important}
+header{margin-bottom:18px!important}
+header nav a{min-height:44px;display:inline-flex;align-items:center}
+main>h1:first-of-type{margin-top:4px!important}
+#showRecovery{width:100%}
+.skip-link{position:absolute;left:-9999px;top:0;background:#000;color:#fff!important;padding:10px 16px;z-index:50}
+.skip-link:focus{left:10px;top:10px}
+@media(max-width:767px){
+ body{padding:10px 10px 96px!important}
+ .navbar .container{flex-direction:row!important;flex-wrap:wrap;justify-content:center}
+ .navbar nav{justify-content:center}
+ .hero{padding:40px 14px 36px}
+ .hero .actions{flex-direction:column;align-items:stretch}
+ .section{padding:36px 0 4px}
+ footer.site-footer{padding:26px 18px 20px!important}
+}
