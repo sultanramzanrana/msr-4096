@@ -164,3 +164,21 @@ main>h1:first-of-type{margin-top:4px!important}
  .section{padding:36px 0 4px}
  footer.site-footer{padding:26px 18px 20px!important}
 }
+/* Responsive fix 2026-12-20: phone full-width, no overflow (Sultan screenshot) */
+html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+body{padding-left:0!important;padding-right:0!important}
+body>*,main,footer.site-footer,footer{width:100%!important;max-width:880px!important;margin-left:auto!important;margin-right:auto!important}
+header,nav,.navbar,.brand,.logo,.brand-box,.header-box{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;border-radius:0!important}
+header .container,nav .container,.navbar .container{width:100%!important;max-width:880px!important;margin-inline:auto!important;padding-inline:16px!important}
+header nav,nav{display:flex!important;flex-wrap:wrap!important;gap:8px!important;justify-content:center!important;align-items:center!important}
+video,img,iframe,embed,object,canvas,svg{max-width:100%!important;height:auto!important;display:block}
+video{width:100%!important;border-radius:12px;background:#000}
+.container,.container-fluid{width:100%!important;max-width:880px!important;padding-inline:16px!important}
+main,.card,article,section{max-width:100%!important;overflow-wrap:anywhere}
+table,pre{max-width:100%!important;overflow-x:auto!important}
+@media(max-width:767px){
+body{padding-top:0!important}
+main{border-radius:0!important;border-left:0!important;border-right:0!important;padding:16px!important}
+.container,.container-fluid{padding-inline:12px!important}
+h1{font-size:26px!important}
+}
