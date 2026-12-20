@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://sultanramzanrana.github.io/msr-4096/</loc><lastmod>2026-12-18</lastmod><changefreq>weekly</changefreq></url>
-<url><loc>https://sultanramzanrana.github.io/msr-4096/blog/ai-cannot-open-encryption.html</loc><lastmod>2026-12-18</lastmod><changefreq>weekly</changefreq></url>
-<url><loc>https://sultanramzanrana.github.io/msr-4096/blog/quantum-resistant-human-encryption.html</loc><lastmod>2026-12-18</lastmod><changefreq>weekly</changefreq></url>
-<url><loc>https://sultanramzanrana.github.io/msr-4096/blog/fingerprint-encryption-for-banks.html</loc><lastmod>2026-12-18</lastmod><changefreq>weekly</changefreq></url>
-<url><loc>https://sultanramzanrana.github.io/msr-4096/blog/enterprise-vault-security.html</loc><lastmod>2026-12-18</lastmod><changefreq>weekly</changefreq></url>
-<url><loc>https://sultanramzanrana.github.io/msr-4096/blog/96-distribution-distributed-authentication-vault.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq></url>
-<url><loc>https://sultanramzanrana.github.io/msr-4096/signup.html</loc><lastmod>2026-12-18</lastmod><changefreq>weekly</changefreq></url>
+<url><loc>https://msr-4096.pages.dev/</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+<url><loc>https://msr-4096.pages.dev/blog/</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+<url><loc>https://msr-4096.pages.dev/blog/96-security-ecosystem.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+<url><loc>https://msr-4096.pages.dev/blog/96-distribution-distributed-authentication-vault.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+<url><loc>https://msr-4096.pages.dev/blog/chatgpt-challenge-msr-4096.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+<url><loc>https://msr-4096.pages.dev/blog/ai-cannot-open-encryption.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+<url><loc>https://msr-4096.pages.dev/blog/quantum-resistant-fingerprint-encryption.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+<url><loc>https://msr-4096.pages.dev/blog/fingerprint-encryption-for-banks.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+<url><loc>https://msr-4096.pages.dev/blog/enterprise-vault-security.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+<url><loc>https://msr-4096.pages.dev/signup.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+<url><loc>https://msr-4096.pages.dev/signin.html</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
+<url><loc>https://msr-4096.pages.dev/privacy.html</loc><lastmod>2026-12-20</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+<url><loc>https://msr-4096.pages.dev/terms.html</loc><lastmod>2026-12-20</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+<url><loc>https://msr-4096.pages.dev/refund.html</loc><lastmod>2026-12-20</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>
