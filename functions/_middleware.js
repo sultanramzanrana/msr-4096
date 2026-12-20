@@ -8,17 +8,17 @@ const FOOTER =
   '<p>96 Security Ecosystem: MSR 4096 master core, 96 Digital Vault and 96 Distribution. Fingerprint-verified security with honest limits.</p></div>' +
   '<div><h3>Product</h3>' +
   '<a href="/">Home</a>' +
-  '<a href="/signup">Sign up</a>' +
-  '<a href="/signin">Sign in</a>' +
-  '<a href="/security-tests">Security tests</a></div>' +
+  '<a href="/signup.html">Sign up</a>' +
+  '<a href="/signin.html">Sign in</a>' +
+  '<a href="/security-tests.html">Security tests</a></div>' +
   '<div><h3>Learn</h3>' +
-  '<a href="/blog">Blogs</a>' +
+  '<a href="/blog/index.html">Blogs</a>' +
   '<a href="/blog/96-security-ecosystem.html">96 Security Ecosystem</a>' +
   '<a href="/blog/96-distribution-distributed-authentication-vault.html">96 Distribution</a></div>' +
   '<div><h3>Company</h3>' +
-  '<a href="/terms">Terms</a>' +
-  '<a href="/privacy">Privacy</a>' +
-  '<a href="/refund">Refund</a>' +
+  '<a href="/terms.html">Terms</a>' +
+  '<a href="/privacy.html">Privacy</a>' +
+  '<a href="/refund.html">Refund</a>' +
   '<a href="mailto:sultanramzanrana@muse.ai">Support</a></div>' +
   '</div>' +
   '<p class="footer-bottom">\u00a9 2026 MSR 4096 \u00b7 Sultan Ramzan. All rights reserved.</p>' +
