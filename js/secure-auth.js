@@ -70,7 +70,7 @@
     pk.challenge = ub64(src.challenge, 'challenge');
     var user = src.user || {};
     pk.user = { id: ub64(user.id, 'user.id'), name: user.name || f.username, displayName: user.displayName || f.name || f.username };
-    pk.rp = { id: location.hostname, name: (src.rp && src.rp.name) || 'MSR 4096' };
+    pk.rp = { id: (src.rp && src.rp.id) || location.hostname, name: (src.rp && src.rp.name) || 'MSR 4096' };
     pk.pubKeyCredParams = [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }];
     pk.timeout = 120000;
     pk.attestation = 'none';
@@ -81,7 +81,7 @@
   function normalizeGet(opt) {
     var src = pickPublicKey(opt), pk = {};
     pk.challenge = ub64(src.challenge, 'challenge');
-    pk.rpId = location.hostname;
+    pk.rpId = src.rpId || location.hostname;
     pk.timeout = 120000;
     pk.userVerification = 'required';
     pk.allowCredentials = (src.allowCredentials || []).map(function (c) { return { type: 'public-key', id: ub64(c.id, 'allowCredentials.id'), transports: c.transports || undefined }; });
