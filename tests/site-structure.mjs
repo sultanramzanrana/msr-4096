@@ -17,14 +17,24 @@ const mw = read('functions/_middleware.js');
 ok(count(mw, /<footer class=/g) === 1, 'middleware must contain exactly one footer template');
 ok(mw.includes('element.remove()'), 'middleware must strip static footers');
 ok(!mw.includes('LEGAL_INNER'), 'middleware must not append a second legal footer row');
-for (const href of ['/', '/blog', '/signup', '/signin', '/terms', '/privacy', '/refund', '/security-tests', 'mailto:sultanramzanrana@muse.ai']) {
-  ok(count(mw, new RegExp('href="' + href + '"', 'g')) === 1, 'footer link ' + href + ' must appear exactly once in middleware');
+// Footer hrefs use the site-wide .html form (canonicals, sitemap and
+// every page link use .html; clean URLs only 308-redirect to these).
+for (const href of ['/', '/blog/index.html', '/signup.html', '/signin.html', '/terms.html', '/privacy.html', '/refund.html', '/security-tests.html', 'mailto:sultanramzanrana@muse.ai']) {
+  ok(count(mw, new RegExp('href="' + href.replace(/\./g, '\\.') + '"', 'g')) === 1, 'footer link ' + href + ' must appear exactly once in middleware');
 }
 ok(mw.includes('script[src*="support-chat.js"]'), 'middleware must detect versioned support-chat.js so it is not injected twice');
 ok(count(mw, /support-chat\.js/g) >= 1, 'middleware must inject support chat when missing');
 const theme = read('theme.css');
-for (const needle of ['linear-gradient', 'backdrop-filter:blur(10px)', '#f59e0b', 'background:#fff']) {
-  ok(theme.includes(needle), 'theme.css missing design token ' + needle);
+// Design locked by Sultan 2026-12-20: black, white and orange, no
+// gradients (tools/check_theme.py fails if a gradient returns). The old
+// expectations (linear-gradient, backdrop blur, amber #f59e0b) predated
+// that lock and contradicted it, so they are replaced, not dropped:
+// locked tokens must be present and banned tokens must stay absent.
+for (const needle of ['--m-black:#0a0a0a', '--m-orange:#f97316', '--m-orange-deep:#ea580c', 'background:#fff']) {
+  ok(theme.includes(needle), 'theme.css missing locked design token ' + needle);
+}
+for (const banned of ['linear-gradient', 'backdrop-filter:blur', '#f59e0b', '#1d4ed8', '#7c3aed']) {
+  ok(!theme.includes(banned), 'theme.css must not contain banned old-design token ' + banned);
 }
 let pages = 0, stubs = 0;
 for (const f of walk(root).sort()) {
@@ -44,7 +54,10 @@ for (const f of walk(root).sort()) {
 }
 const index = read('index.html');
 ok(!index.includes('Registered NFC</a></p>'), 'index still has duplicate bottom link row');
-for (const c of ['#1d4ed8', '#7c3aed', '#f59e0b']) ok(index.includes(c), 'homepage design color missing ' + c);
+// Homepage colours come from the shared theme.css variables (locked
+// tokens asserted above), never inline hex on the page. The old
+// blue/purple/amber expectations predated the black/white/orange lock.
+for (const c of ['#1d4ed8', '#7c3aed', '#f59e0b']) ok(!index.includes(c), 'homepage must not contain old design color ' + c);
 ok(!/pricing/i.test(index), 'homepage must keep pricing amounts behind sign in');
 const signup = read('signup.html');
 const signupIds = ['addDevice', 'addNfc', 'addFingerprint'];

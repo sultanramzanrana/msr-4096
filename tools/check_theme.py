@@ -10,7 +10,10 @@ import pathlib, re, sys
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).parent.parent
 REDIRECTS = {"human/device.html", "human/fingerprint.html", "human/nfc.html",
              "blog/quantum-resistant-human-encryption.html"}
-errors, pages = [], sorted(ROOT.rglob("*.html"))
+errors = []
+# Google site-verification files are bare tokens, not pages: no theme,
+# navbar or footer is expected in them.
+pages = sorted(p for p in ROOT.rglob("*.html") if not p.name.startswith("google"))
 for path in pages:
     rel, s = str(path.relative_to(ROOT)), path.read_text()
     checks = [
