@@ -9,6 +9,9 @@
 - [Dashboard](https://msr4096.com/dashboard.html): Customer dashboard
 
 ## Blog
+- [96 Security Ecosystem](https://msr4096.com/blog/96-security-ecosystem.html)
+- [96 Distribution](https://msr4096.com/blog/96-distribution-distributed-authentication-vault.html)
+- [ChatGPT Challenge](https://msr4096.com/blog/chatgpt-challenge-msr-4096.html)
 - [AI Resistance in This Encryption](https://msr4096.com/blog/ai-cannot-open-encryption.html)
 - [Quantum-Resistant Fingerprint Encryption](https://msr4096.com/blog/quantum-resistant-fingerprint-encryption.html)
 - [Fingerprint Encryption for Banks](https://msr4096.com/blog/fingerprint-encryption-for-banks.html)
