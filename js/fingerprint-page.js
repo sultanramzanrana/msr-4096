@@ -25,8 +25,11 @@ async function post(path, body) {
   return data;
 }
 function username() {
-  const value = $("username").value.trim().toLowerCase();
-  if (!value) throw new Error("Enter your username first");
+  const value = $("username").value.trim().toLowerCase().replace(/\s+/g, "");
+  if (!/^[a-z0-9._@-]{3,64}$/.test(value)) {
+    throw new Error("Username must be 3-64 letters, numbers, dot, dash or underscore (spaces are removed).");
+  }
+  $("username").value = value;
   return value;
 }
 $("register").onclick = async () => {

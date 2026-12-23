@@ -28,9 +28,30 @@ async function post(path, body) {
   return data;
 }
 function username() {
-  const value = $("username").value.trim().toLowerCase();
-  if (!value) throw new Error("Enter your username first");
+  // "Sultan Ramzan" -> "sultanramzan"; show the normalized value so the
+  // same name is used for Add fingerprint and Approve.
+  const value = $("username").value.trim().toLowerCase().replace(/\s+/g, "");
+  if (!/^[a-z0-9._@-]{3,64}$/.test(value)) {
+    throw new Error("Username must be 3-64 letters, numbers, dot, dash or underscore (spaces are removed).");
+  }
+  $("username").value = value;
   return value;
+}
+function target() {
+  // Fix common slips ("Hhttps://MSR4096.com") before any fingerprint
+  // prompt, and show the exact normalized target that will be approved.
+  const fixed = $("target").value.trim()
+    .replace(/^h+ttps:\/\//i, "https://")
+    .replace(/^https:\/([^/])/i, "https://$1");
+  let url;
+  try { url = new URL(fixed); } catch {
+    throw new Error("Target must be an https address on your own sites, like https://msr4096.com/");
+  }
+  if (url.protocol !== "https:") {
+    throw new Error("Target must start with https://");
+  }
+  $("target").value = url.href;
+  return url.href;
 }
 $("register").onclick = async () => {
   try {
@@ -62,8 +83,7 @@ $("approve").onclick = async () => {
   try {
     if (!window.PublicKeyCredential) throw new Error("Passkeys are not available in this browser");
     const name = username();
-    const target = $("target").value.trim();
-    if (!target) throw new Error("Enter the exact target first");
+    const exactTarget = target();
     const opts = await post("/api/fingerprint/auth/options", { username: name, action: "approve" });
     const assertion = await navigator.credentials.get({ publicKey: {
       challenge: b64urlToBytes(opts.challenge),
@@ -80,7 +100,7 @@ $("approve").onclick = async () => {
     });
     const result = await post("/api/approval/approve", {
       product: "Security96", approval: "device+fingerprint",
-      username: name, target, requested_by: name,
+      username: name, target: exactTarget, requested_by: name,
       reason: $("reason").value.trim() || "own-site security check",
       gateToken: gate.gateToken,
     });
