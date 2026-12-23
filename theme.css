@@ -126,6 +126,7 @@ body.home>*{max-width:none!important}
 .eco-card h3 span{color:var(--m-orange)}
 .eco-card p{color:#dcdcdc!important;margin:0 0 14px}
 .eco-card a{color:var(--m-orange)!important}
+.project-logo{width:64px;height:64px;object-fit:contain;border-radius:14px;background:#fff;padding:6px;margin:0 0 14px;display:block;box-sizing:border-box}
 .accordion{max-width:820px;margin:0 auto;display:grid;gap:12px}
 .accordion details{background:#fff;border:1.5px solid var(--m-line);border-radius:14px;padding:4px 20px}
 .accordion summary{cursor:pointer;font-weight:900;padding:14px 0;color:var(--m-black)}
