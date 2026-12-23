@@ -45,6 +45,8 @@ button.active,.chip.active{background:var(--m-orange)!important;color:#fff!impor
 button:disabled,.button:disabled{opacity:.55;cursor:not-allowed}
 .btn-lg,.btn.big{width:100%;padding:17px;font-size:18px}
 .btn-sm{padding:8px 13px;font-size:14px;border-radius:999px}
+.btn-row{display:flex;gap:8px;margin:10px 0}
+.btn-row>button{flex:1 1 0;width:auto;min-height:44px;margin:0!important;padding:10px 8px!important;font-size:14px}
 .support-btn,#supportButton,#support-chat-button{background:var(--m-orange)!important;color:#fff!important;border:0!important;border-radius:999px!important;font-weight:900!important;box-shadow:0 10px 24px rgba(10,10,10,.25)!important}
 /* Forms */
 label{display:block;font-weight:800;margin-top:14px}
