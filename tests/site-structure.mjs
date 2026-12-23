@@ -74,6 +74,12 @@ ok(signinJs.includes("[['device','Add device'],['fingerprint','Add fingerprint']
 const dash = read('dashboard.html');
 for (const id of ['startSignOut', 'confirmDevice', 'confirmNfc', 'confirmFingerprint', 'finishSignOut']) ok(count(dash, new RegExp('id="' + id + '"', 'g')) === 1, 'dashboard sign out must have exactly one #' + id);
 ok(dash.includes('id="finishSignOut"'), 'dashboard must have a finish sign out button');
+const dashJs = read('js/dashboard-page.js');
+ok(dashJs.includes("panel.classList.remove('hidden')"), 'start sign out must open the confirm panel, not sign out');
+ok(!dashJs.includes("['startSignOut','finishSignOut','confirmDevice','confirmNfc','confirmFingerprint']"), 'confirm buttons must not all sign out immediately');
+ok(dashJs.includes("action: 'lock'") && dashJs.includes('/api/fingerprint'), 'fingerprint confirm must use the live fingerprint gate');
+ok(dashJs.includes('Sign out without fingerprint confirmation'), 'sign out must not trap the user if fingerprint confirmation is unavailable');
+ok(count(dash, /Checkout coming soon/g) === 2, 'paid plans must show checkout coming soon until Paddle KYC passes');
 ok(dash.includes('class="card hidden" id="pricingCard"'), 'dashboard pricing must stay hidden until sign in');
 ok(count(dash, /\$\d/g) === 2, 'dashboard must keep exactly its two signed-in pricing amounts');
 const support = read('support-chat.js');

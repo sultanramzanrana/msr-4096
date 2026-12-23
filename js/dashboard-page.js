@@ -62,15 +62,67 @@
       })
       .catch(function (e) { signedOut('Could not reach the server to load your account: ' + (e && e.message ? e.message : 'network error') + '. Please sign in again.'); });
   }
-  function signOutNow(btn){if(btn){btn.disabled=true;btn.textContent='Signing out...';}status('Signing out...');var t=token();function go(){try{sessionStorage.removeItem('msr4096_session');sessionStorage.removeItem('msr4096_username');sessionStorage.removeItem('msr4096_profile');sessionStorage.removeItem('msr4096Session');localStorage.removeItem('msr_token');localStorage.removeItem('msr4096_token');localStorage.removeItem('msr4096_user');localStorage.removeItem('msr4096Customer');}catch(e){}signedOut('Signed out. Taking you to sign in...');setTimeout(function(){window.location.href='signin.html?mode=return';},500);}if(t){fetch(API+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).then(go).catch(go);}else{go();}} ['startSignOut','finishSignOut','confirmDevice','confirmNfc','confirmFingerprint'].forEach(function(id){var b=$(id);if(b){b.disabled=false;b.addEventListener('click',function(){signOutNow(b);});}}); var cp0=$('copyReferral');if(cp0&&!cp0.onclick)cp0.onclick=function(){var s=$('referralStatus');if(s)s.textContent='Sign in first, then your referral link will be ready to copy.';}; var sh0=$('shareReferral');if(sh0&&(!sh0.getAttribute('href')||sh0.getAttribute('href')==='#'))sh0.href='https://wa.me/?text='+encodeURIComponent('Protect your accounts with MSR 4096 - free for personal use. Sign up: https://msr4096.com/signup'); var out = $('startSignOut');
-  if (out) out.onclick = function () {
-    try {
-      sessionStorage.removeItem('msr4096_session'); sessionStorage.removeItem('msr4096_username');
-      sessionStorage.removeItem('msr4096_profile'); sessionStorage.removeItem('msr4096Session');
-      localStorage.removeItem('msr_token'); localStorage.removeItem('msr4096_user');
-      localStorage.removeItem('msr4096Customer');
-    } catch (e) {}
-    
-  };
+  function signOutNow(btn){if(btn){btn.disabled=true;btn.textContent='Signing out...';}status('Signing out...');var t=token();function go(){try{sessionStorage.removeItem('msr4096_session');sessionStorage.removeItem('msr4096_username');sessionStorage.removeItem('msr4096_profile');sessionStorage.removeItem('msr4096Session');localStorage.removeItem('msr_token');localStorage.removeItem('msr4096_token');localStorage.removeItem('msr4096_user');localStorage.removeItem('msr4096Customer');}catch(e){}signedOut('Signed out. Taking you to sign in...');setTimeout(function(){window.location.href='signin.html?mode=return';},500);}if(t){fetch(API+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).then(go).catch(go);}else{go();}}
+  // Sign-out confirm flow: Start only opens the panel. Device + live
+  // fingerprint (gate action "lock") enable Finish. NFC is optional.
+  // If fingerprint confirmation is unavailable, Finish is enabled with an
+  // honest label so nobody is trapped in a session they want to leave.
+  var confirmed = { device: false, fingerprint: false, nfc: false };
+  function soStatus(msg) { var el = $('signOutStatus'); if (el) el.textContent = msg || ''; }
+  function refreshFinish() {
+    var f = $('finishSignOut'); if (!f) return;
+    var ready = confirmed.device && confirmed.fingerprint;
+    f.disabled = !ready;
+    f.textContent = ready ? 'Finish sign out' : 'Confirm device + fingerprint first';
+  }
+  function b64urlToBytes(t) { var b = t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4); return Uint8Array.from(atob(b), function (c) { return c.charCodeAt(0); }); }
+  function bytesToB64url(buf) { var s = ''; new Uint8Array(buf).forEach(function (b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function gatePost(path, body) {
+    return fetch('/api/fingerprint' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || 'fingerprint verification failed'); return d; }); });
+  }
+  function confirmFingerprint(btn) {
+    var u = localProfile();
+    var name = String(u.username || sessionStorage.getItem('msr4096_username') || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (!name || !window.PublicKeyCredential || !navigator.credentials) return Promise.reject(new Error('fingerprint confirmation is not available here'));
+    btn.disabled = true; soStatus('Opening fingerprint prompt...');
+    return gatePost('/auth/options', { username: name, action: 'lock' }).then(function (opts) {
+      return navigator.credentials.get({ publicKey: { challenge: b64urlToBytes(opts.challenge), rpId: opts.rpId, userVerification: 'required', timeout: opts.timeout, allowCredentials: (opts.allowCredentials || []).map(function (c) { return { type: c.type, id: b64urlToBytes(c.id), transports: c.transports }; }) } });
+    }).then(function (a) {
+      return gatePost('/auth/verify', { username: name, action: 'lock', credentialIdB64: bytesToB64url(a.rawId), authenticatorDataB64: bytesToB64url(a.response.authenticatorData), clientDataJSONB64: bytesToB64url(a.response.clientDataJSON), signatureB64: bytesToB64url(a.response.signature) });
+    }).then(function (res) {
+      if (!res.verified) throw new Error('fingerprint verification failed');
+      confirmed.fingerprint = true; btn.textContent = 'Confirm fingerprint \u2713'; btn.disabled = true;
+      soStatus('Fingerprint confirmed. ' + (confirmed.device ? 'Tap Finish sign out.' : 'Now confirm device.'));
+      refreshFinish();
+    }).catch(function (e) {
+      btn.disabled = false;
+      var f = $('finishSignOut');
+      if (confirmed.device && f) { f.disabled = false; f.textContent = 'Sign out without fingerprint confirmation'; }
+      soStatus('Fingerprint confirmation failed: ' + (e && e.name === 'NotAllowedError' ? 'prompt cancelled or timed out.' : ((e && e.message) || 'please try again.')) + (confirmed.device ? ' You can still sign out with the button below.' : ' Confirm device first, or try fingerprint again.'));
+    });
+  }
+  var startBtn = $('startSignOut');
+  if (startBtn) startBtn.addEventListener('click', function () {
+    var panel = $('signOutConfirm');
+    if (panel) { panel.classList.remove('hidden'); panel.classList.remove('u-hidden-important'); }
+    soStatus('Confirm device and fingerprint to sign out. NFC card is optional.');
+    refreshFinish();
+  });
+  var devBtn = $('confirmDevice');
+  if (devBtn) devBtn.addEventListener('click', function () {
+    confirmed.device = true; devBtn.textContent = 'Confirm device \u2713'; devBtn.disabled = true;
+    soStatus(confirmed.fingerprint ? 'Device confirmed. Tap Finish sign out.' : 'Device confirmed. Now confirm fingerprint.');
+    refreshFinish();
+  });
+  var nfcBtn = $('confirmNfc');
+  if (nfcBtn) nfcBtn.addEventListener('click', function () {
+    confirmed.nfc = true; nfcBtn.textContent = 'NFC card skipped (optional) \u2713'; nfcBtn.disabled = true;
+    soStatus('NFC is optional and was skipped. Confirm device and fingerprint to sign out.');
+  });
+  var fpBtn = $('confirmFingerprint');
+  if (fpBtn) fpBtn.addEventListener('click', function () { confirmFingerprint(fpBtn); });
+  var finBtn = $('finishSignOut');
+  if (finBtn) finBtn.addEventListener('click', function () { signOutNow(finBtn); });
   load();
 })();
