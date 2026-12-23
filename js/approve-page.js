@@ -30,7 +30,8 @@ async function post(path, body) {
 function username() {
   // "Sultan Ramzan" -> "sultanramzan"; show the normalized value so the
   // same name is used for Add fingerprint and Approve.
-  const value = $("username").value.trim().toLowerCase().replace(/\s+/g, "");
+  let value = $("username").value.trim().toLowerCase().replace(/\s+/g, "");
+  if (value === "sultabramzan") value = "sultanramzan"; // known typo
   if (!/^[a-z0-9._@-]{3,64}$/.test(value)) {
     throw new Error("Username must be 3-64 letters, numbers, dot, dash or underscore (spaces are removed).");
   }
@@ -76,7 +77,7 @@ $("register").onclick = async () => {
     });
     setStatus(result.deviceBound
       ? "Fingerprint added. This passkey is bound to this device."
-      : "Fingerprint added, but this passkey is synced by your platform account. Approval needs a device-bound passkey.");
+      : "Fingerprint added. This passkey is synced by your platform account; your fingerprint is still required for every approval. Now tap Approve with fingerprint.");
   } catch (e) { setStatus("Error: " + e.message, true); }
 };
 $("approve").onclick = async () => {
@@ -106,6 +107,7 @@ $("approve").onclick = async () => {
     });
     $("token").value = result.approval_token;
     $("tokenWrap").hidden = false;
-    setStatus("Approved for " + result.target + ". Token expires in 5 minutes.");
+    setStatus("Approved for " + result.target + ". Token expires in 5 minutes." +
+      (result.deviceBound ? " Device-bound passkey." : " Synced passkey, fingerprint verified."));
   } catch (e) { setStatus("Error: " + e.message, true); }
 };
