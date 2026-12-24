@@ -5,7 +5,7 @@ status of each possibility. Checked against the six permanent 96
 points before writing: one login; customer data never readable by the
 server; key in parts, never assembled, only results combine; no blind
 signing, no server backup key, shares never co-located, no secrets in
-logs; one custodian with a separate passphrase never stored by us,
+logs; three custodians (2-of-3) with separate passphrases never stored by us,
 recovery only after proof + waiting + veto; classical + post-quantum
 both required once deployed, one failure stops signing, never a
 "quantum-proof" claim.
@@ -76,7 +76,7 @@ means destroying wrapped keys so copies become unreadable.
 
 ## 6. Custodian and recovery status — Designed
 
-The owner adds exactly one custodian. The API can report recovery
+The owner adds exactly three custodians; recovery requires any two of the three plus the server, never one alone. The API can report recovery
 state (not started, proof received, waiting, vetoed, completed) and
 accept a holder veto through a route the custodian and server cannot
 override. It never receives or stores the custodian's passphrase, and

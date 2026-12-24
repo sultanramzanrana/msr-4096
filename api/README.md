@@ -1,4 +1,6 @@
-# 96 API
+# 96 API — Personal Core
+
+**Try it:** [TRY-IT.md](TRY-IT.md) — live health and capabilities, the single-person (Personal, FREE) SDK, and one example for each of the 18 products. The protection core stays private; this folder is the public contract only.
 
 One 96 login and one protection system for every 96 product. The 96 API
 lets a product ask for fresh device confirmation before an important
@@ -18,17 +20,23 @@ recovery, or revoking a device.
   Expansion, and what the API does in each one.
 - `openapi.yaml` — machine-readable description of the current public
   endpoints.
+- `personal-core.mjs` — Personal-tier SDK: one login, fresh approval,
+  sealed-record envelope validation, custodian/recovery contract,
+  self-check, and the 18-product registry.
 - `client.mjs` — a small public JavaScript client. It stores nothing,
   sends no customer content, and fails closed on any refusal.
-- `examples/` — short integration examples.
-- `test_api96_public.mjs` — client tests with a mock server.
+- `TRY-IT.md` — live links, quick start, honest limits, all 18 products.
+- `examples/` — short integration examples, including
+  `examples/products/` with one example per product (18).
+- `test_api96_public.mjs`, `test_personal_core.mjs` — tests, mock server only.
 
 ## Honest status (checked 2026-12-24)
 
 | Surface | Status |
 |---|---|
 | Shared app approval (`POST /api/approval/app-approve`) | Deployed on `msr4096.com`; health and fail-closed checks passed 2026-12-24. Device-bound phone test still required before any production claim. |
-| Device register / ignition / work assign (`/api96/*`) | Built and tested in coder. The public health route returned 404 on 2026-12-24, so this surface is **not** claimed live. |
+| Health / capabilities (`/api96/health`, `/api96/capabilities`) | Live 2026-12-24; capabilities report `productionReady: false`. |
+| Device register / ignition / work assign (`/api96/*`) | Built and tested in coder; **not** claimed live. |
 | Custodian, recovery, sealed-data sync, webhooks, developer keys | Designed, not live. See `POSSIBILITIES.md`. |
 
 Nothing here is production-ready until the device-bound phone test and
@@ -50,9 +58,9 @@ only; the protection core stays private and is never described here.
 5. Refused, expired, offline or mismatched means nothing changes.
 6. Tokens are short-lived and single-purpose. A stolen token from one
    product cannot be replayed in another.
-7. Recovery involves one custodian chosen by the owner, proof, a
+7. Recovery involves three custodians chosen by the owner, any two required, proof, a
    waiting period, holder notification and a veto opportunity. The
-   custodian's passphrase is never stored by us.
+   custodians' passphrases are never stored by us.
 8. Quantum wording is "quantum-ready, both required" once deployed —
    classical and post-quantum checks both required, and if one fails,
    signing stops. No stronger claim is made.

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 96 API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     One 96 login and one protection system for every 96 product.
     Fresh device confirmation for important actions, device
@@ -10,10 +10,12 @@ info:
     Honest status (checked 2026-12-24): shared app approval is
     deployed on msr4096.com with fail-closed checks passed; the
     device-bound phone test is still required before any production
-    claim. The /api96/* device and work surface is built and tested
-    in coder and is not claimed live. Custodian, recovery,
-    sealed-data sync, webhooks and developer keys are designed or
-    proposed, not live, and are not described as endpoints here.
+    claim. /api96/health and /api96/capabilities are live and report
+    productionReady:false. The /api96/* device and work surface is
+    built and tested in coder and is not claimed live. Custodian,
+    recovery, sealed-record sync and self-check are designed
+    contracts (schemas below, x-96-status: designed), not live
+    endpoints. Webhooks and developer keys are proposed.
 
     Products send only opaque target references or digests. Customer
     content, passphrases, shares and private keys never reach this
@@ -78,7 +80,7 @@ paths:
                 $ref: '#/components/schemas/Refusal'
   /api96/health:
     get:
-      summary: Device and work surface health (not claimed live)
+      summary: 96 API health (live)
       operationId: api96Health
       responses:
         '200':
@@ -87,6 +89,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+  /api96/capabilities:
+    get:
+      summary: Live capability list with honest production flag
+      operationId: api96Capabilities
+      responses:
+        '200':
+          description: Capabilities as the server states them
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Capabilities'
   /api96/device/register:
     post:
       summary: Register a device public key
@@ -372,3 +385,78 @@ components:
             Work references and digests only. Never readable customer
             content.
           additionalProperties: true
+    Capabilities:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        api:
+          type: string
+          example: '96'
+        version:
+          type: integer
+        live:
+          type: array
+          items: { type: string }
+        designed:
+          type: array
+          items: { type: string }
+        proposed:
+          type: array
+          items: { type: string }
+        productionReady:
+          type: boolean
+          description: Reported exactly as true/false; false until the device-bound phone test and independent review pass.
+    SealedEnvelope:
+      x-96-status: designed
+      type: object
+      description: |
+        Ciphertext-only envelope for a record sealed on the customer
+        device. Readable content, filenames, passphrases, shares and
+        private keys are refused. Contract schema, not a live endpoint.
+      required: [version, product, ref, suite_id, ciphertext, wrapped_key, nonce, size_bucket, epoch]
+      properties:
+        version: { type: integer, enum: [1] }
+        product: { type: string, description: One of the 18 product ids }
+        ref: { type: string, description: Opaque reference only }
+        suite_id: { type: string, enum: ['96-SYM-1', '96-SIG-H1', '96-KEM-H1', '96-AUTH-H1'] }
+        ciphertext: { type: string, description: base64url }
+        wrapped_key: { type: string, description: base64url }
+        nonce: { type: string, description: base64url }
+        size_bucket: { type: integer, enum: [1024, 4096, 16384, 65536, 262144] }
+        epoch: { type: integer, minimum: 1 }
+        digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+    CustodianStatus:
+      x-96-status: designed
+      type: object
+      description: |
+        Exactly three owner-chosen custodians; any two plus the
+        server, proof, waiting at least 30 days, holder notification
+        and veto for recovery. No single custodian can recover alone.
+        Custodian passphrases are never stored by us.
+      properties:
+        status: { type: string, enum: [designed] }
+        enrolled: { type: integer, enum: [3] }
+        required: { type: integer, enum: [2] }
+        serverAlsoRequired: { type: boolean, enum: [true] }
+        waitingDaysMinimum: { type: integer, enum: [30] }
+        holderNotification: { type: boolean, enum: [true] }
+        veto: { type: boolean, enum: [true] }
+        singleCustodianCanRecover: { type: boolean, enum: [false] }
+    RecoveryRequest:
+      x-96-status: designed
+      type: object
+      description: Proof hash only; documents, passphrases and shares never travel. Waiting period cannot be shortened.
+      required: [username, product, custodianIds, proofHash, waitingDays]
+      properties:
+        username: { type: string }
+        product: { type: string }
+        custodianIds:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items: { type: string }
+        approvalsRequired: { type: integer, enum: [2] }
+        proofHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        waitingDays: { type: integer, minimum: 30 }
+        shortenable: { type: boolean, enum: [false] }

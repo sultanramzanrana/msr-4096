@@ -7,12 +7,15 @@
 //
 // Honest status (checked 2026-12-24): shared app approval is deployed
 // on msr4096.com; the device-bound phone test is still required before
-// any production claim. The /api96/* device and work surface is built
-// and tested in coder and is not claimed live.
+// any production claim. Health and capabilities
+// under /api96/* are live and report productionReady:false; the
+// device and work surface is coder-tested and not claimed live.
 
 export const API96_VERSION = "0.1.0";
 
 export const CAPABILITIES = Object.freeze({
+  health: "live",
+  capabilities: "live",
   appApproval: "live-server-phone-test-pending",
   deviceRegister: "coder",
   ignition: "coder",
@@ -96,6 +99,22 @@ export function createApi96Client({
   return Object.freeze({
     version: API96_VERSION,
     capabilities: CAPABILITIES,
+
+    async api96Health() {
+      const res = await call("GET", "/api96/health");
+      if (res.ok !== true) throw new Api96Error("unhealthy");
+      return res;
+    },
+
+    // Live capability list. productionReady is reported exactly as
+    // the server states it; false stays false.
+    async capabilities96() {
+      const res = await call("GET", "/api96/capabilities");
+      if (res.ok !== true || !Array.isArray(res.live)) {
+        throw new Api96Error("bad_capabilities");
+      }
+      return res;
+    },
 
     async approvalHealth() {
       const res = await call("GET", "/api/approval/health");

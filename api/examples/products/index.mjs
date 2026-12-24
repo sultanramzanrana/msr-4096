@@ -1,0 +1,20 @@
+// One Personal-tier example for each of the 18 products.
+import { example as e0 } from "./noor-agent-96.mjs";
+import { example as e1 } from "./firststep96.mjs";
+import { example as e2 } from "./ai-teacher-96.mjs";
+import { example as e3 } from "./urdu-voice-96.mjs";
+import { example as e4 } from "./clone-voice-96.mjs";
+import { example as e5 } from "./msr-4096.mjs";
+import { example as e6 } from "./security96.mjs";
+import { example as e7 } from "./photo-vault-96.mjs";
+import { example as e8 } from "./digital-vault-96.mjs";
+import { example as e9 } from "./distribution-96.mjs";
+import { example as e10 } from "./vpn-96.mjs";
+import { example as e11 } from "./simple-96.mjs";
+import { example as e12 } from "./meeting-notes-96.mjs";
+import { example as e13 } from "./floating-meter96.mjs";
+import { example as e14 } from "./dropoo.mjs";
+import { example as e15 } from "./ott-96.mjs";
+import { example as e16 } from "./crosspost96.mjs";
+import { example as e17 } from "./aman-majlis.mjs";
+export const EXAMPLES = Object.freeze([e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15, e16, e17]);

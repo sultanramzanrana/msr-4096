@@ -51,5 +51,5 @@ phone test and independent review gate every production claim.
 - Refused, expired, offline or mismatched confirmation changes
   nothing.
 - A revoked device is refused across the ecosystem.
-- Recovery is one custodian, proof, waiting period, notification and
-  veto. The custodian passphrase is never stored by us.
+- Recovery is 2-of-3 custodians plus server, proof, waiting period, notification and
+  veto. Custodian passphrases are never stored by us.
