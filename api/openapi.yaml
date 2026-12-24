@@ -1,0 +1,374 @@
+openapi: 3.1.0
+info:
+  title: 96 API
+  version: 0.1.0
+  description: |
+    One 96 login and one protection system for every 96 product.
+    Fresh device confirmation for important actions, device
+    registration, and protected work assignment.
+
+    Honest status (checked 2026-12-24): shared app approval is
+    deployed on msr4096.com with fail-closed checks passed; the
+    device-bound phone test is still required before any production
+    claim. The /api96/* device and work surface is built and tested
+    in coder and is not claimed live. Custodian, recovery,
+    sealed-data sync, webhooks and developer keys are designed or
+    proposed, not live, and are not described as endpoints here.
+
+    Products send only opaque target references or digests. Customer
+    content, passphrases, shares and private keys never reach this
+    API. Refused, expired, offline or mismatched confirmation means
+    nothing changes.
+servers:
+  - url: https://msr4096.com
+    description: Shared approval surface
+  - url: https://msr-4096.sultanramzanrana.workers.dev
+    description: Device and work surface (coder-tested, not claimed live)
+paths:
+  /api/approval/health:
+    get:
+      summary: Approval service health
+      operationId: approvalHealth
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/approval/app-approve:
+    post:
+      summary: Fresh approval for exactly one product action
+      description: |
+        Requires a single-use gate proof from the device confirmation
+        flow. Returns a signed approval bound to the exact product,
+        action, target digest and approver, expiring in 120 seconds.
+        Anything else is refused and nothing changes.
+      operationId: appApprove
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppApprovalRequest'
+      responses:
+        '200':
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppApprovalResponse'
+        '400':
+          description: Refused; nothing was changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+        '401':
+          description: Proof missing, expired or already used
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/health:
+    get:
+      summary: Device and work surface health (not claimed live)
+      operationId: api96Health
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api96/device/register:
+    post:
+      summary: Register a device public key
+      description: |
+        The device generates its key pair locally; the private key
+        never leaves the device. An idempotency key makes retries
+        safe; reusing it for a different device is a conflict.
+      operationId: registerDevice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRegisterRequest'
+      responses:
+        '200':
+          description: Registered, with a challenge to sign
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceRegisterResponse'
+        '409':
+          description: Idempotency key already used for a different device
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/device/challenge:
+    post:
+      summary: Fresh challenge for a returning device
+      operationId: deviceChallenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id]
+              properties:
+                device_id:
+                  type: string
+      responses:
+        '200':
+          description: Fresh challenge
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  device_id:
+                    type: string
+                  challenge:
+                    type: string
+  /api96/ignition:
+    post:
+      summary: Open a short device session by signing the challenge
+      operationId: ignition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, signature]
+              properties:
+                device_id:
+                  type: string
+                signature:
+                  type: string
+                  description: ECDSA P-256, SHA-256, raw r||s, base64url
+      responses:
+        '200':
+          description: Ignition on
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  ignition:
+                    type: string
+                    enum: [on]
+                  device_id:
+                    type: string
+                  session_token:
+                    type: string
+                  expires_in:
+                    type: integer
+        '401':
+          description: Signature refused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/work/assign:
+    post:
+      summary: Assign one unit of protected work to a device
+      description: |
+        The nonce is single-use. Replaying it is refused; the same
+        nonce with different work is a conflict. The work payload
+        carries references and digests, never readable customer
+        content.
+      operationId: assignWork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkAssignRequest'
+      responses:
+        '200':
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  job_id:
+                    type: string
+                  device_id:
+                    type: string
+                  assignment_hash:
+                    type: string
+                  status:
+                    type: string
+                    enum: [assigned]
+        '401':
+          description: Session required or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+        '409':
+          description: Nonce conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/work/status:
+    post:
+      summary: Report work status
+      operationId: workStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, session_token, job_id, status]
+              properties:
+                device_id:
+                  type: string
+                session_token:
+                  type: string
+                job_id:
+                  type: string
+                status:
+                  type: string
+      responses:
+        '200':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+components:
+  schemas:
+    Health:
+      type: object
+      properties:
+        ok:
+          type: boolean
+    Refusal:
+      type: object
+      description: |
+        One generic refusal. Internal detail stays in developer logs;
+        customers see plain words only.
+      properties:
+        ok:
+          type: boolean
+          enum: [false]
+        code:
+          type: string
+        error:
+          type: string
+    AppApprovalRequest:
+      type: object
+      required: [username, app, action, target, digest, gateToken]
+      properties:
+        username:
+          type: string
+          description: The one 96 username
+        app:
+          type: string
+          description: Exact product id, for example photo-vault-96
+        action:
+          type: string
+          description: Exact action, for example delete
+        digest:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: |
+            SHA-256 hex of app|action|opaque-target|username. The
+            target is an opaque reference, never a filename, title or
+            customer content.
+        target:
+          type: string
+          maxLength: 128
+          description: |
+            Opaque target reference only. Never a filename, title or
+            customer content. No whitespace.
+        gateToken:
+          type: string
+          description: Single-use proof from the device confirmation flow
+    AppApprovalResponse:
+      type: object
+      properties:
+        approved:
+          type: boolean
+        approval_token:
+          type: string
+          description: |
+            Signed, bound to product, action, digest and approver.
+            Expires in 120 seconds. A token for one product never
+            opens another.
+        expires_in:
+          type: integer
+          example: 120
+    DeviceRegisterRequest:
+      type: object
+      required: [public_key_jwk]
+      properties:
+        public_key_jwk:
+          type: object
+          required: [x, y]
+          properties:
+            x:
+              type: string
+              description: EC P-256 public key x, base64url
+            y:
+              type: string
+              description: EC P-256 public key y, base64url
+        label:
+          type: string
+          maxLength: 60
+        idempotency_key:
+          type: string
+          description: Safe-retry key; different device with same key is a conflict
+    DeviceRegisterResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        device_id:
+          type: string
+        challenge:
+          type: string
+        idempotent_replay:
+          type: boolean
+    WorkAssignRequest:
+      type: object
+      required: [device_id, session_token, nonce, work]
+      properties:
+        device_id:
+          type: string
+        session_token:
+          type: string
+        nonce:
+          type: string
+          minLength: 16
+          description: Single-use; replay refused
+        work:
+          type: object
+          description: |
+            Work references and digests only. Never readable customer
+            content.
+          additionalProperties: true
