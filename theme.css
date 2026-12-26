@@ -357,3 +357,11 @@ section[id],article[id]{scroll-margin-top:96px}
 .rows .price,.dash-main .plan .amount{color:#7A5200}
 .stamp-mini{color:#FFD766}
 .hero .stamp,.hero .stamp-ring{color:#FFD766;border-color:#FFD766}
+
+/* contrast-fix2 2026-12-26: CTA band dark bg must beat .section .wrap white; hero/CTA lead pure white */
+.section .wrap.cta-band{background:#061633;color:#FFFFFF}
+.hero .wrap{background:#061633}
+.hero .lead,.section .wrap.cta-band .lead,.cta-band p{color:#FFFFFF}
+.hero .kicker{color:#FFD766}
+.hero .ledger-line li{color:#FFFFFF}
+.hero .ledger-line b{color:#FFD766}
