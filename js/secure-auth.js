@@ -41,7 +41,7 @@
     if (!d) throw new Error('server returned empty/non-JSON response from ' + path);
     return d;
   }
-  function saveSession(d) { try { var t = d.session_token || d.sessionToken; if (t) { sessionStorage.setItem('msr4096_session', t); sessionStorage.setItem('msr_token', t); } if (d.username) sessionStorage.setItem('msr4096_username', d.username); localStorage.setItem('msr4096_user', JSON.stringify({ username: d.username || val('username'), email: d.email || val('email'), name: d.name || val('name'), phone: d.phone || val('phone'), tier: d.tier || 'Personal' })); } catch (e) {} }
+  function saveSession(d) { try { var t = d.session_token || d.sessionToken; if (t) { sessionStorage.setItem('msr4096_session', t); sessionStorage.setItem('msr_token', t); localStorage.setItem('msr4096_token', t); localStorage.setItem('msr_token', t); } if (d.username) sessionStorage.setItem('msr4096_username', d.username); localStorage.setItem('msr4096_user', JSON.stringify({ username: d.username || val('username'), email: d.email || val('email'), name: d.name || val('name'), phone: d.phone || val('phone'), tier: d.tier || 'Personal' })); } catch (e) {} }
   function credJSON(c) {
     var r = c.response, o = { id: c.id, rawId: b64u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment || null, response: { clientDataJSON: b64u(r.clientDataJSON) } };
     if (r.attestationObject) o.response.attestationObject = b64u(r.attestationObject);
