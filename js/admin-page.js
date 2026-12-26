@@ -9,6 +9,8 @@ let running=false;
 function setBusy(busy){running=busy;buttons.forEach((b)=>{b.disabled=busy;});}
 function plainError(e){
   const name=e&&e.name||"", msg=String(e&&e.message||e||"");
+  if(name==="InvalidStateError"||/already registered/i.test(msg))
+    return "This phone already has a fingerprint saved for this account, so a second one was not created. Refresh this page and tap Sign in with fingerprint once. Your one-time code still works.";
   if(name==="NotAllowedError")return "Fingerprint was cancelled or timed out. Tap the button once and touch your fingerprint.";
   if(name==="NotSupportedError"||name==="SecurityError"||/not supported|not available/i.test(msg))
     return "Fingerprint login does not work inside this app browser. Open msr4096.com/admin in Chrome on this phone, then tap once.";
