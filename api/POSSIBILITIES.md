@@ -40,22 +40,24 @@ child profile, send or pay through an agent, run a deep security check
 on an authorized target, publish or schedule a post, change payout
 details, cancel a subscription. Normal reading and browsing never ask.
 
-## 3. Device registration and ignition — Coder
+## 3. Device registration and ignition — Not live, removed
 
-A device generates its own key pair locally; the private key never
-leaves the device. The API registers the public key, issues a
-challenge, and opens a short session when the device signs it
-("ignition"). Returning devices ask for a fresh challenge.
+This is a future possibility only. The former device-register,
+device-challenge and ignition routes returned 404 live on 2026-12-26
+and were removed from OpenAPI and the public client. A secure version
+must require a validated device public key and a signature before any
+session is issued.
 
 Where it fits: background device trust for every app, lost-device
 freeze, new-device approval by an existing device, per-device revoke
 that takes effect across the ecosystem.
 
-## 4. Protected work assignment — Coder
+## 4. Protected work assignment — Not live, removed
 
-A product assigns one unit of work to a registered device with a
-single-use nonce; replay is refused, and the same key with different
-work is a conflict. Status is reported back against the job id.
+This is a future possibility only. The former work-assign and
+work-status routes returned 404 live on 2026-12-26 and were removed
+from OpenAPI and the public client. A secure version may carry only
+references and digests, never readable work content.
 
 Where it fits: CrossPost96 publish/schedule jobs, Security96
 authorized checks, Noor Agent 96 send/pay/delete/login actions,
@@ -63,7 +65,7 @@ Meeting Notes export jobs, OTT 96 publishing, Aman Majlis moderation
 actions. The work payload carries references and digests, never
 customer content the server could read.
 
-## 5. Sealed-data sync references — Designed
+## 5. Sealed-data sync references — Live (server), phone test pending
 
 Products may store sealed (encrypted-on-device) records with a sync
 service and use the API only for opaque references, epoch and audit.
@@ -91,14 +93,14 @@ The customer can check their own devices, custodian, approvals and
 recovery status, and export the audit record, without trusting our
 word. Audit entries hold event type, product, action and time only.
 
-## 8. Signed event webhooks — Proposed
+## 8. Signed event webhooks — Live (server), phone test pending
 
 Products subscribe to signed events: approval completed, device
 revoked, recovery started, recovery vetoed, custodian replaced.
 Events carry ids and digests only, are replay-protected, and a missed
 event never silently grants anything — products re-check state.
 
-## 9. Developer integration keys — Proposed
+## 9. Developer integration keys — Live (server), phone test pending
 
 Third-party developers get scoped, product-bound, revocable keys with
 rate limits and a capability matrix. A developer key is never a master

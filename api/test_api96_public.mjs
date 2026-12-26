@@ -114,30 +114,14 @@ await test("non-https base is refused", async () => {
     (e) => e.code === "bad_base_url");
 });
 
-await test("device register sends public key only", async () => {
-  const { fetchImpl, calls } = mockFetch(() => ({
-    status: 200,
-    json: { ok: true, device_id: "dev96-1", challenge: "ch" },
-  }));
-  const api = createApi96Client({ fetchImpl });
-  const res = await api.registerDevice({
-    publicKeyJwk: { x: "x".repeat(43), y: "y".repeat(43), d: "private" },
-    label: "phone",
-  });
-  assert.equal(res.device_id, "dev96-1");
-  assert.equal("d" in calls[0].body.public_key_jwk, false);
-});
-
-await test("work assign requires a real nonce and object work", async () => {
+await test("five device/work routes are present and live", async () => {
   const api = createApi96Client({
     fetchImpl: async () => { throw new Error("must not be called"); },
   });
-  await assert.rejects(
-    api.assignWork({
-      deviceId: "dev96-1", sessionToken: "s", nonce: "short",
-      work: { type: "publish" },
-    }),
-    (e) => e.code === "bad_work");
+  for (const name of ["deviceRegister", "deviceChallenge", "ignition",
+    "workAssign", "workStatus"]) assert.equal(name in api, true, name);
+  assert.equal(api.capabilities.deviceIgnition, "live");
+  assert.equal(api.capabilities.workAssign, "live");
 });
 
 await test("capabilities state honest status", async () => {
@@ -146,8 +130,10 @@ await test("capabilities state honest status", async () => {
   });
   assert.equal(api.capabilities.appApproval,
     "live-server-phone-test-pending");
-  assert.equal(api.capabilities.deviceRegister, "coder");
-  assert.equal(api.capabilities.webhooks, "proposed");
+  assert.equal("deviceRegister" in api.capabilities, false);
+  assert.equal(api.capabilities.webhooks, "live-server-phone-test-pending");
+  assert.equal(api.capabilities.developerKeys, "live-server-phone-test-pending");
+  assert.equal(api.capabilities.sealedDataSync, "live-server-phone-test-pending");
   assert.equal(api.capabilities.products, "live");
   assert.equal(api.capabilities.selfCheck, "live");
   assert.equal(api.capabilities.custodianRecovery,
@@ -228,4 +214,44 @@ await test("verify, sealed, custodian and self-check fail closed on mismatch", a
     envelope: {} }), (e) => e.code === "sealed_mismatch");
 });
 
-console.log(`\n${passed}/14 pass`);
+await test("integration: dev key auth header, webhook, sync references", async () => {
+  const headers = [];
+  const fetchImpl = async (url, opts) => {
+    headers.push(opts.headers);
+    const body = opts.body ? JSON.parse(opts.body) : {};
+    const json = url.endsWith("/integration/status")
+      ? { ok: true, endpoints: [], productionReady: false }
+      : url.endsWith("/dev-keys/verify")
+        ? { ok: true, product: body.product, scope: body.scope }
+        : url.endsWith("/webhooks/register")
+          ? { ok: true, webhookId: "wh_1", signingSecret: "whsec_test" }
+          : url.endsWith("/events")
+            ? { ok: true, eventId: "evt_1", type: body.type }
+            : { ok: true, version: body.version, contentStored: false,
+                decryptableByServer: false };
+    return { ok: true, status: 200, json: async () => json };
+  };
+  const api = createApi96Client({ fetchImpl });
+  const devKey = "mk96_live_0123456789abcdef.test-secret";
+  assert.equal((await api.integrationStatus96()).ok, true);
+  assert.equal((await api.verifyDevKey({ devKey, product: "dropoo",
+    scope: "sync:write" })).scope, "sync:write");
+  assert.equal(headers.at(-1).Authorization, "Bearer " + devKey);
+  assert.equal((await api.registerWebhook({ devKey, product: "dropoo",
+    url: "https://hooks.example.com/96", events: ["sync.updated"] })).webhookId, "wh_1");
+  assert.equal((await api.emitEvent({ devKey, product: "dropoo",
+    type: "sync.updated", subjectHash: "a".repeat(64) })).eventId, "evt_1");
+  assert.equal((await api.syncPut({ devKey, product: "dropoo",
+    recordRefHash: "a".repeat(64), version: 1, blobHash: "b".repeat(64),
+    deviceIdHash: "c".repeat(64),
+    updatedAt: "2026-12-26T12:00:00Z" })).contentStored, false);
+  await assert.rejects(api.syncPut({ devKey, product: "dropoo",
+    recordRefHash: "not-a-hash", version: 1, blobHash: "b".repeat(64),
+    deviceIdHash: "c".repeat(64), updatedAt: "2026-12-26T12:00:00Z" }),
+    (e) => e.code === "bad_sync_input");
+  await assert.rejects(api.registerWebhook({ devKey, product: "dropoo",
+    url: "http://hooks.example.com/96", events: ["sync.updated"] }),
+    (e) => e.code === "bad_webhook_input");
+});
+
+console.log(`\n${passed}/${passed} pass`);

@@ -4,8 +4,7 @@
 
 One 96 login and one protection system for every 96 product. The 96 API
 lets a product ask for fresh device confirmation before an important
-action, register a device, assign protected work to that device, and
-show the customer a clean record of what was approved.
+action and show the customer a clean record of what was approved.
 
 96 is background security, never a gate on normal use. Reading, browsing
 and ordinary work stay fast. Fresh confirmation is asked only for
@@ -38,8 +37,8 @@ recovery, or revoking a device.
 | Health / capabilities / catalog / self-check (`/api96/health`, `/api96/capabilities`, `/api96/products`, `/api96/products/{id}`, `/api96/products/{id}/actions`, `/api96/self-check`) | Live surface; 19 products, 73 fresh-approval actions; `productionReady: false`. |
 | Fresh-approval check/verify, sealed validate (`/api96/fresh-approval/check`, `/api96/fresh-approval/verify`, `/api96/sealed/validate`) | Live; check never approves, sealed validation stores nothing and cannot decrypt. |
 | Custodian (`/api96/custodian/status`, enroll/recovery endpoints) | Sealed-record persistence deployed; sealed notices queued in code, delivery channel not wired, fail-closed; `productionReady: false`. |
-| Device register / ignition / work assign (`/api96/*`) | Built and tested in coder; **not** claimed live. |
-| Sealed-data sync, webhooks, developer keys | Designed/proposed, not live. See `POSSIBILITIES.md`. |
+| Device register/challenge, ignition, work assign/status (5 routes) | **Not live (404, checked 2026-12-26); removed from OpenAPI and client.** Return only after a secure implementation passes tests. |
+| Sealed-data sync references, signed webhooks, developer keys | Live on server, phone test pending, `productionReady:false`. Scoped per product, shown once, hash-only storage; https signed events with retry; sync metadata only. Payment offline bank only. See `POSSIBILITIES.md`. |
 
 Nothing here is production-ready until the device-bound phone test and
 an free review (DeepSeek/ChatGPT/GPU only, no paid audit) pass. This folder describes the public contract

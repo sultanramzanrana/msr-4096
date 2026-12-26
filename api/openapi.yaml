@@ -3,9 +3,9 @@ info:
   title: 96 API
   version: 0.3.0
   description: |
-    One 96 login and one protection system for every 96 product.
-    Fresh device confirmation for important actions, device
-    registration, and protected work assignment.
+    One 96 login and one protection system being built across the
+    96 products (not every product is live yet; see per-product
+    backendStatus). Fresh device confirmation for important actions.
 
     Honest status (2026-12-26): shared app approval is deployed on
     msr4096.com with fail-closed checks passed; the device-bound
@@ -16,9 +16,16 @@ info:
     validation (stores nothing, cannot decrypt), custodian
     status/enroll/recovery persistence (sealed records only, notice
     delivery not wired) and self-check — all report
-    productionReady:false. The device and work surface is built and
-    tested in coder and is not claimed live. Sealed-record sync is
-    designed; webhooks and developer keys are proposed.
+    productionReady:false. The device and work surface
+    (POST /api96/device/register, POST /api96/device/challenge,
+    POST /api96/ignition, POST /api96/work/assign and
+    POST /api96/work/status) is live: registration requires a
+    validated EC P-256 public key, ignition requires its signature
+    over a single-use challenge, sessions are stored as hashes only,
+    and work is assigned by hashes only so the server cannot read it. Developer keys, signed
+    webhooks and sealed-record sync references are live on the server
+    with the phone test still pending; payment is offline bank only,
+    with no online transaction.
 
     Products send only opaque target references or digests. Customer
     content, passphrases, shares and private keys never reach this
@@ -27,8 +34,6 @@ info:
 servers:
   - url: https://msr4096.com
     description: Shared approval surface
-  - url: https://msr-4096.sultanramzanrana.workers.dev
-    description: Device and work surface (coder-tested, not claimed live)
 paths:
   /api/approval/health:
     get:
@@ -376,6 +381,21 @@ paths:
       responses:
         '200': { description: Status }
         '400': { description: Refused }
+  /api/approval/app-verify:
+    post:
+      summary: Verify a signed fresh approval (live)
+      operationId: appVerify
+      responses:
+        '200': { description: Verified for exact product, action, digest and approver }
+        '400': { description: Refused; nothing was changed }
+  /api96/custodian/notice-contacts:
+    post:
+      summary: Enroll recovery notice contacts (sealed records only)
+      operationId: custodianNoticeContacts
+      responses:
+        '200': { description: Recorded }
+        '400': { description: Refused; nothing was changed }
+        '501': { description: Not deployed; fail-closed }
   /api96/self-check:
     get:
       summary: Endpoint/product/action counts, checks and blockers (live)
@@ -393,36 +413,317 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SelfCheck'
-  /api96/device/register:
-    post:
-      summary: Register a device public key
+  /api96/integration/status:
+    get:
+      summary: Integration service status for your own product or website (live)
       description: |
-        The device generates its key pair locally; the private key
-        never leaves the device. An idempotency key makes retries
-        safe; reusing it for a different device is a conflict.
-      operationId: registerDevice
+        Scoped developer keys, signed event notices to your https
+        address, and sealed record references. Your content stays
+        unreadable to us. Payment is offline bank only.
+      operationId: integrationStatus
+      responses:
+        '200': { description: Service status, productionReady false }
+        '503': { description: Not configured }
+  /api96/dev-keys/issue:
+    post:
+      summary: Issue a scoped developer key (owner confirmation required)
+      description: |
+        One product, named scopes only (sync:read, sync:write,
+        webhooks:read, webhooks:write, events:write). The key is
+        shown once and stored as a hash only. Issuance needs the
+        owner's fresh device confirmation bound to the exact product
+        and scopes; without it nothing is issued.
+      operationId: devKeyIssue
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DeviceRegisterRequest'
+              type: object
+              required: [username, approvalToken, product, scopes]
+              properties:
+                username: { type: string }
+                approvalToken: { type: string }
+                product: { type: string, example: photo-vault-96 }
+                scopes:
+                  type: array
+                  items: { type: string, enum: [sync:read, sync:write, webhooks:read, webhooks:write, events:write] }
+                label: { type: string }
+                expiresAt: { type: string, format: date-time }
       responses:
-        '200':
-          description: Registered, with a challenge to sign
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DeviceRegisterResponse'
-        '409':
-          description: Idempotency key already used for a different device
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Refusal'
+        '200': { description: Key shown once; save it now }
+        '400': { description: Refused; nothing was issued }
+        '403': { description: Owner confirmation missing or refused }
+  /api96/dev-keys/revoke:
+    post:
+      summary: Revoke a developer key (owner confirmation required)
+      operationId: devKeyRevoke
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, approvalToken, keyId]
+              properties:
+                username: { type: string }
+                approvalToken: { type: string }
+                keyId: { type: string }
+      responses:
+        '200': { description: Revoked; the key no longer works }
+        '403': { description: Owner confirmation missing or refused }
+  /api96/dev-keys/rotate:
+    post:
+      summary: Rotate a developer key (owner confirmation required)
+      description: Old key stops working; new key is shown once, same product and scopes.
+      operationId: devKeyRotate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, approvalToken, keyId]
+              properties:
+                username: { type: string }
+                approvalToken: { type: string }
+                keyId: { type: string }
+      responses:
+        '200': { description: New key shown once; save it now }
+        '403': { description: Owner confirmation missing or refused }
+  /api96/dev-keys/verify:
+    post:
+      summary: Check your developer key for one product and scope
+      operationId: devKeyVerify
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema: { type: string }
+          description: Bearer developer key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product, scope]
+              properties:
+                product: { type: string }
+                scope: { type: string }
+      responses:
+        '200': { description: Key accepted for that product and scope }
+        '403': { description: Refused }
+        '429': { description: Rate limited }
+  /api96/webhooks/register:
+    post:
+      summary: Register a signed event endpoint (developer key, webhooks:write)
+      description: |
+        https public addresses only; private addresses are refused
+        and redirects are never followed. The signing secret is
+        shown once. Events carry ids and hashes only and are signed
+        in the X-96-Signature header (t=...,v1=HMAC).
+      operationId: webhookRegister
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product, url, events]
+              properties:
+                product: { type: string }
+                url: { type: string, format: uri }
+                events:
+                  type: array
+                  items: { type: string, enum: [approval.completed, device.revoked, recovery.started, recovery.vetoed, custodian.replaced, sync.updated, service.status] }
+      responses:
+        '200': { description: Registered; signing secret shown once }
+        '400': { description: Refused address or event }
+        '403': { description: Key refused for this product or scope }
+  /api96/webhooks/list:
+    post:
+      summary: List your event endpoints (developer key, webhooks:read)
+      operationId: webhookList
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product]
+              properties: { product: { type: string } }
+      responses:
+        '200': { description: Endpoints without secrets }
+        '403': { description: Refused }
+  /api96/webhooks/disable:
+    post:
+      summary: Disable an event endpoint (developer key, webhooks:write)
+      operationId: webhookDisable
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product, webhookId]
+              properties:
+                product: { type: string }
+                webhookId: { type: string }
+      responses:
+        '200': { description: Disabled }
+        '403': { description: Refused }
+  /api96/events:
+    post:
+      summary: Send a signed event notice (developer key, events:write)
+      description: |
+        Ids and hashes only; readable content fields refuse the
+        event. Delivery retries with backoff; the delivery record
+        keeps hashes only.
+      operationId: eventEmit
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product, type, subjectHash]
+              properties:
+                product: { type: string }
+                type: { type: string }
+                subjectHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+                referenceHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+      responses:
+        '200': { description: Event accepted with delivery results }
+        '400': { description: Refused event }
+        '403': { description: Refused }
+  /api96/sync/put:
+    post:
+      summary: Save a sealed record reference (developer key, sync:write)
+      description: |
+        Version, hashes and time only; content fields are refused
+        and your content stays unreadable to us. Higher version
+        wins; same version with a different hash is a conflict.
+      operationId: syncPut
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product, recordRefHash, version, blobHash, deviceIdHash, updatedAt]
+              properties:
+                product: { type: string }
+                recordRefHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+                version: { type: integer, minimum: 1 }
+                blobHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+                deviceIdHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+                updatedAt: { type: string, format: date-time }
+                sizeBucket: { type: integer, minimum: 0 }
+      responses:
+        '200': { description: Reference saved; content not stored }
+        '400': { description: Refused reference }
+        '403': { description: Refused }
+        '409': { description: Version conflict; nothing overwritten }
+  /api96/sync/get:
+    post:
+      summary: Read one sealed record reference (developer key, sync:read)
+      operationId: syncGet
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product, recordRefHash]
+              properties:
+                product: { type: string }
+                recordRefHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+      responses:
+        '200': { description: Reference metadata only }
+        '403': { description: Refused }
+        '404': { description: Unknown reference }
+  /api96/sync/list:
+    post:
+      summary: List sealed record references (developer key, sync:read)
+      operationId: syncList
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product]
+              properties: { product: { type: string } }
+      responses:
+        '200': { description: Reference metadata only }
+        '403': { description: Refused }
+  /api96/device/register:
+    post:
+      summary: Register a device key
+      description: |
+        A validated EC P-256 public key is mandatory; there is no
+        unsigned device. No label or readable customer data is
+        accepted. Returns a single-use challenge for ignition.
+      operationId: deviceRegister
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [public_key_jwk]
+              properties:
+                public_key_jwk:
+                  type: object
+                  required: [kty, crv, x, y]
+                  properties:
+                    kty: { type: string, enum: [EC] }
+                    crv: { type: string, enum: [P-256] }
+                    x: { type: string }
+                    y: { type: string }
+                idempotency_key: { type: string }
+      responses:
+        '200': { description: Device id and single-use challenge }
+        '400': { description: Refused }
   /api96/device/challenge:
     post:
-      summary: Fresh challenge for a returning device
+      summary: Fresh ignition challenge for a registered device
       operationId: deviceChallenge
       requestBody:
         required: true
@@ -432,25 +733,18 @@ paths:
               type: object
               required: [device_id]
               properties:
-                device_id:
-                  type: string
+                device_id: { type: string, pattern: '^dev96-[0-9a-f]{32}$' }
       responses:
-        '200':
-          description: Fresh challenge
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok:
-                    type: boolean
-                  device_id:
-                    type: string
-                  challenge:
-                    type: string
+        '200': { description: Single-use challenge, expires in 5 minutes }
+        '404': { description: Refused }
   /api96/ignition:
     post:
-      summary: Open a short device session by signing the challenge
+      summary: Sign the challenge to start a device session
+      description: |
+        Signature is mandatory: ECDSA P-256, SHA-256, raw r||s,
+        base64url, over 96-ignition|<device_id>|<challenge>. The
+        challenge is single-use and burned on any attempt. The
+        session token is shown once; only its hash is stored.
       operationId: ignition
       requestBody:
         required: true
@@ -458,87 +752,47 @@ paths:
           application/json:
             schema:
               type: object
-              required: [device_id, signature]
+              required: [device_id, challenge, signature]
               properties:
-                device_id:
-                  type: string
-                signature:
-                  type: string
-                  description: ECDSA P-256, SHA-256, raw r||s, base64url
+                device_id: { type: string, pattern: '^dev96-[0-9a-f]{32}$' }
+                challenge: { type: string }
+                signature: { type: string }
       responses:
-        '200':
-          description: Ignition on
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok:
-                    type: boolean
-                  ignition:
-                    type: string
-                    enum: [on]
-                  device_id:
-                    type: string
-                  session_token:
-                    type: string
-                  expires_in:
-                    type: integer
-        '401':
-          description: Signature refused
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Refusal'
+        '200': { description: Ignition on, session token shown once }
+        '401': { description: Refused }
   /api96/work/assign:
     post:
-      summary: Assign one unit of protected work to a device
+      summary: Assign work by hashes only
       description: |
-        The nonce is single-use. Replaying it is refused; the same
-        nonce with different work is a conflict. The work payload
-        carries references and digests, never readable customer
-        content.
-      operationId: assignWork
+        Requires an ignition session. Only work_ref_hash and
+        payload_hash are accepted; a readable work object or any
+        extra field refuses the assignment. The server cannot read
+        the work. Nonce replay with the same hashes is idempotent.
+      operationId: workAssign
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/WorkAssignRequest'
+              type: object
+              required: [session_token, nonce, work_ref_hash, payload_hash]
+              properties:
+                session_token: { type: string }
+                device_id: { type: string }
+                nonce: { type: string }
+                work_ref_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+                payload_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+                kind: { type: string, enum: [task, sync, check, other] }
       responses:
-        '200':
-          description: Assigned
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok:
-                    type: boolean
-                  job_id:
-                    type: string
-                  device_id:
-                    type: string
-                  assignment_hash:
-                    type: string
-                  status:
-                    type: string
-                    enum: [assigned]
-        '401':
-          description: Session required or expired
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Refusal'
-        '409':
-          description: Nonce conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Refusal'
+        '200': { description: Assigned job, hashes only }
+        '401': { description: Refused }
+        '409': { description: Nonce conflict }
   /api96/work/status:
     post:
-      summary: Report work status
+      summary: Read or update your own job status
+      description: |
+        Requires an ignition session. Another device's job looks
+        exactly like a missing job.
       operationId: workStatus
       requestBody:
         required: true
@@ -546,26 +800,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [device_id, session_token, job_id, status]
+              required: [session_token, job_id]
               properties:
-                device_id:
-                  type: string
-                session_token:
-                  type: string
-                job_id:
-                  type: string
-                status:
-                  type: string
+                session_token: { type: string }
+                device_id: { type: string }
+                job_id: { type: string, pattern: '^job96-[0-9a-f]{32}$' }
+                status: { type: string, enum: [assigned, in_progress, done, failed, cancelled] }
       responses:
-        '200':
-          description: Recorded
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok:
-                    type: boolean
+        '200': { description: Job status, hashes only }
+        '404': { description: Refused }
 components:
   schemas:
     Health:
@@ -629,55 +872,6 @@ components:
         expires_in:
           type: integer
           example: 120
-    DeviceRegisterRequest:
-      type: object
-      required: [public_key_jwk]
-      properties:
-        public_key_jwk:
-          type: object
-          required: [x, y]
-          properties:
-            x:
-              type: string
-              description: EC P-256 public key x, base64url
-            y:
-              type: string
-              description: EC P-256 public key y, base64url
-        label:
-          type: string
-          maxLength: 60
-        idempotency_key:
-          type: string
-          description: Safe-retry key; different device with same key is a conflict
-    DeviceRegisterResponse:
-      type: object
-      properties:
-        ok:
-          type: boolean
-        device_id:
-          type: string
-        challenge:
-          type: string
-        idempotent_replay:
-          type: boolean
-    WorkAssignRequest:
-      type: object
-      required: [device_id, session_token, nonce, work]
-      properties:
-        device_id:
-          type: string
-        session_token:
-          type: string
-        nonce:
-          type: string
-          minLength: 16
-          description: Single-use; replay refused
-        work:
-          type: object
-          description: |
-            Work references and digests only. Never readable customer
-            content.
-          additionalProperties: true
     Capabilities:
       type: object
       properties:

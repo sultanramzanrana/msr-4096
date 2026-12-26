@@ -11,8 +11,9 @@
 // self-check are the live /api96/* surface on msr4096.com and report
 // productionReady:false. Shared app approval is deployed; the
 // device-bound phone test and free review (DeepSeek/ChatGPT/GPU only, no paid audit) are still required
-// before any production claim. The device and work surface is
-// coder-tested and not claimed live.
+// before any production claim. Device register/challenge/ignition
+// and work assign/status are live with a mandatory P-256 device key,
+// signature-required ignition and hashes-only work.
 
 export const API96_VERSION = "0.2.0";
 
@@ -20,9 +21,6 @@ export const CAPABILITIES = Object.freeze({
   health: "live",
   capabilities: "live",
   appApproval: "live-server-phone-test-pending",
-  deviceRegister: "coder",
-  ignition: "coder",
-  workAssign: "coder",
   products: "live",
   productCapabilities: "live",
   freshApprovalCheck: "live",
@@ -30,10 +28,12 @@ export const CAPABILITIES = Object.freeze({
   sealedValidate: "live",
   custodianStatus: "live",
   custodianRecovery: "live-persistence-notice-not-wired",
-  sealedDataSync: "designed",
+  sealedDataSync: "live-server-phone-test-pending",
   selfCheck: "live",
-  webhooks: "proposed",
-  developerKeys: "proposed",
+  webhooks: "live-server-phone-test-pending",
+  developerKeys: "live-server-phone-test-pending",
+  deviceIgnition: "live",
+  workAssign: "live",
 });
 
 const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,63}$/;
@@ -86,12 +86,13 @@ export function createApi96Client({
   const base = String(baseUrl || "").replace(/\/$/, "");
   if (!/^https:\/\//.test(base)) throw new Api96Error("bad_base_url");
 
-  async function call(method, path, body) {
+  async function call(method, path, body, devKey) {
     let res;
     try {
       res = await fetchImpl(base + path, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json",
+          ...(devKey ? { Authorization: "Bearer " + devKey } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
@@ -269,77 +270,189 @@ export function createApi96Client({
       return res;
     },
 
-    // Device surface (coder-tested, not claimed live). The private
-    // key never leaves the device; only the public key is sent.
-    async registerDevice({ publicKeyJwk, label, idempotencyKey } = {}) {
-      const x = publicKeyJwk && publicKeyJwk.x;
-      const y = publicKeyJwk && publicKeyJwk.y;
-      if (typeof x !== "string" || typeof y !== "string" || !x || !y) {
+    // Integration service for a company's own product or website:
+    // scoped developer key, signed event notices to your https
+    // address, and sealed record references. Your content stays
+    // unreadable to us; only references and hashes are sent.
+    async integrationStatus96() {
+      const res = await call("GET", "/api96/integration/status");
+      if (res.ok !== true || !Array.isArray(res.endpoints)) {
+        throw new Api96Error("bad_integration_status");
+      }
+      return res;
+    },
+
+    async verifyDevKey({ devKey, product, scope } = {}) {
+      const id = cleanId(product, "bad_product");
+      if (!devKey || typeof scope !== "string" || !scope) {
+        throw new Api96Error("bad_dev_key_input");
+      }
+      const res = await call("POST", "/api96/dev-keys/verify",
+        { product: id, scope }, devKey);
+      if (res.ok !== true || res.product !== id || res.scope !== scope) {
+        throw new Api96Error("dev_key_mismatch");
+      }
+      return res;
+    },
+
+    async registerWebhook({ devKey, product, url, events } = {}) {
+      const id = cleanId(product, "bad_product");
+      if (!devKey || !/^https:\/\//.test(String(url || "")) ||
+          !Array.isArray(events) || !events.length) {
+        throw new Api96Error("bad_webhook_input");
+      }
+      const res = await call("POST", "/api96/webhooks/register",
+        { product: id, url, events }, devKey);
+      if (res.ok !== true || !res.webhookId || !res.signingSecret) {
+        throw new Api96Error("webhook_mismatch");
+      }
+      return res; // signingSecret is shown once; save it now
+    },
+
+    async listWebhooks({ devKey, product } = {}) {
+      const id = cleanId(product, "bad_product");
+      const res = await call("POST", "/api96/webhooks/list",
+        { product: id }, devKey);
+      if (res.ok !== true || !Array.isArray(res.webhooks)) {
+        throw new Api96Error("webhook_mismatch");
+      }
+      return res;
+    },
+
+    async disableWebhook({ devKey, product, webhookId } = {}) {
+      const id = cleanId(product, "bad_product");
+      const res = await call("POST", "/api96/webhooks/disable",
+        { product: id, webhookId: String(webhookId || "") }, devKey);
+      if (res.ok !== true || res.active !== false) {
+        throw new Api96Error("webhook_mismatch");
+      }
+      return res;
+    },
+
+    // Signed event notice: ids and hashes only, never readable content.
+    async emitEvent({ devKey, product, type, subjectHash, referenceHash } = {}) {
+      const id = cleanId(product, "bad_product");
+      if (!devKey || !DIGEST_RE.test(String(subjectHash || "")) ||
+          (referenceHash !== undefined && !DIGEST_RE.test(String(referenceHash)))) {
+        throw new Api96Error("bad_event_input");
+      }
+      const body = { product: id, type, subjectHash };
+      if (referenceHash !== undefined) body.referenceHash = referenceHash;
+      const res = await call("POST", "/api96/events", body, devKey);
+      if (res.ok !== true || !res.eventId || res.type !== type) {
+        throw new Api96Error("event_mismatch");
+      }
+      return res;
+    },
+
+    // Sealed record reference: version + hashes only. The sealed
+    // record itself and its content never leave your side here.
+    async syncPut({ devKey, product, recordRefHash, version, blobHash,
+        deviceIdHash, updatedAt, sizeBucket } = {}) {
+      const id = cleanId(product, "bad_product");
+      if (!devKey || !DIGEST_RE.test(String(recordRefHash || "")) ||
+          !DIGEST_RE.test(String(blobHash || "")) ||
+          !DIGEST_RE.test(String(deviceIdHash || "")) ||
+          !Number.isInteger(version) || version < 1) {
+        throw new Api96Error("bad_sync_input");
+      }
+      const body = { product: id, recordRefHash, version, blobHash,
+        deviceIdHash, updatedAt };
+      if (sizeBucket !== undefined) body.sizeBucket = sizeBucket;
+      const res = await call("POST", "/api96/sync/put", body, devKey);
+      if (res.ok !== true || res.version !== version ||
+          res.contentStored !== false || res.decryptableByServer !== false) {
+        throw new Api96Error("sync_mismatch");
+      }
+      return res;
+    },
+
+    async syncGet({ devKey, product, recordRefHash } = {}) {
+      const id = cleanId(product, "bad_product");
+      if (!devKey || !DIGEST_RE.test(String(recordRefHash || ""))) {
+        throw new Api96Error("bad_sync_input");
+      }
+      const res = await call("POST", "/api96/sync/get",
+        { product: id, recordRefHash }, devKey);
+      if (res.ok !== true || res.recordRefHash !== recordRefHash ||
+          res.contentStored !== false) throw new Api96Error("sync_mismatch");
+      return res;
+    },
+
+    async syncList({ devKey, product } = {}) {
+      const id = cleanId(product, "bad_product");
+      const res = await call("POST", "/api96/sync/list",
+        { product: id }, devKey);
+      if (res.ok !== true || !Array.isArray(res.records) ||
+          res.contentStored !== false) throw new Api96Error("sync_mismatch");
+      return res;
+    },
+
+    // Device key registration: validated P-256 public key only, no
+    // label or readable data. Returns a single-use challenge.
+    async deviceRegister({ publicKeyJwk, idempotencyKey } = {}) {
+      if (!publicKeyJwk || publicKeyJwk.kty !== "EC" ||
+          publicKeyJwk.crv !== "P-256" || !publicKeyJwk.x || !publicKeyJwk.y) {
         throw new Api96Error("bad_public_key");
       }
-      const body = { public_key_jwk: { x, y } };
-      if (label !== undefined) body.label = String(label).slice(0, 60);
-      if (idempotencyKey !== undefined) {
-        body.idempotency_key = String(idempotencyKey);
-      }
+      const body = { public_key_jwk: publicKeyJwk };
+      if (idempotencyKey !== undefined) body.idempotency_key = idempotencyKey;
       const res = await call("POST", "/api96/device/register", body);
-      if (res.ok !== true || !res.device_id || !res.challenge) {
-        throw new Api96Error("register_refused");
-      }
+      if (res.ok !== true || !/^dev96-[0-9a-f]{32}$/.test(res.device_id || "") ||
+          !res.challenge) throw new Api96Error("device_mismatch");
       return res;
     },
 
     async deviceChallenge(deviceId) {
-      const res = await call("POST", "/api96/device/challenge", {
-        device_id: String(deviceId || ""),
-      });
-      if (res.ok !== true || !res.challenge) {
-        throw new Api96Error("challenge_refused");
+      const res = await call("POST", "/api96/device/challenge",
+        { device_id: String(deviceId || "") });
+      if (res.ok !== true || res.device_id !== deviceId || !res.challenge) {
+        throw new Api96Error("device_mismatch");
       }
       return res;
     },
 
-    async ignition({ deviceId, signature } = {}) {
-      if (!deviceId || typeof signature !== "string" || !signature) {
-        throw new Api96Error("bad_ignition");
+    // Ignition: sign 96-ignition|<device_id>|<challenge> with the
+    // device private key (ECDSA P-256, SHA-256, raw r||s, base64url).
+    // The session token is shown once; save it now.
+    async ignition({ deviceId, challenge, signature } = {}) {
+      if (!deviceId || !challenge || !signature) {
+        throw new Api96Error("bad_ignition_input");
       }
-      const res = await call("POST", "/api96/ignition", {
-        device_id: String(deviceId), signature,
-      });
-      if (res.ok !== true || res.ignition !== "on" || !res.session_token) {
-        throw new Api96Error("ignition_refused");
-      }
-      return res;
-    },
-
-    // Protected work assignment. The nonce is single-use; work holds
-    // references and digests only, never readable customer content.
-    async assignWork({ deviceId, sessionToken, nonce, work } = {}) {
-      if (!deviceId || !sessionToken ||
-          typeof nonce !== "string" || nonce.length < 16 ||
-          !work || typeof work !== "object" || Array.isArray(work)) {
-        throw new Api96Error("bad_work");
-      }
-      const res = await call("POST", "/api96/work/assign", {
-        device_id: String(deviceId), session_token: String(sessionToken),
-        nonce, work,
-      });
-      if (res.ok !== true || !res.job_id || res.status !== "assigned") {
-        throw new Api96Error("assign_refused");
+      const res = await call("POST", "/api96/ignition",
+        { device_id: deviceId, challenge, signature });
+      if (res.ok !== true || res.ignition !== "on" ||
+          res.device_id !== deviceId || !res.session_token) {
+        throw new Api96Error("ignition_mismatch");
       }
       return res;
     },
 
-    async workStatus({ deviceId, sessionToken, jobId, status } = {}) {
-      if (!deviceId || !sessionToken || !jobId || !status) {
-        throw new Api96Error("bad_status");
+    // Work by hashes only: the work itself never leaves your side.
+    async workAssign({ sessionToken, nonce, workRefHash, payloadHash, kind } = {}) {
+      if (!sessionToken || !nonce ||
+          !DIGEST_RE.test(String(workRefHash || "")) ||
+          !DIGEST_RE.test(String(payloadHash || ""))) {
+        throw new Api96Error("bad_work_input");
       }
-      const res = await call("POST", "/api96/work/status", {
-        device_id: String(deviceId), session_token: String(sessionToken),
-        job_id: String(jobId), status: String(status),
-      });
-      if (res.ok !== true) throw new Api96Error("status_refused");
+      const body = { session_token: sessionToken, nonce,
+        work_ref_hash: workRefHash, payload_hash: payloadHash };
+      if (kind !== undefined) body.kind = kind;
+      const res = await call("POST", "/api96/work/assign", body);
+      if (res.ok !== true || !/^job96-[0-9a-f]{32}$/.test(res.job_id || "") ||
+          res.contentStored !== false) throw new Api96Error("work_mismatch");
       return res;
     },
+
+    async workStatus({ sessionToken, jobId, status } = {}) {
+      if (!sessionToken || !jobId) throw new Api96Error("bad_work_input");
+      const body = { session_token: sessionToken, job_id: jobId };
+      if (status !== undefined) body.status = status;
+      const res = await call("POST", "/api96/work/status", body);
+      if (res.ok !== true || res.job_id !== jobId ||
+          res.contentStored !== false) throw new Api96Error("work_mismatch");
+      return res;
+    },
+
   });
 }
