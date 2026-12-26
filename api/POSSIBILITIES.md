@@ -137,4 +137,4 @@ instead of guessing or falling back to a weaker path.
 - Fall back to classical-only signing when the post-quantum check
   fails, once hybrid signing is deployed.
 - Claim production readiness before the device-bound phone test and
-  independent review pass.
+  free review (DeepSeek/ChatGPT/GPU only, no paid audit) pass.

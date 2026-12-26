@@ -148,6 +148,84 @@ await test("capabilities state honest status", async () => {
     "live-server-phone-test-pending");
   assert.equal(api.capabilities.deviceRegister, "coder");
   assert.equal(api.capabilities.webhooks, "proposed");
+  assert.equal(api.capabilities.products, "live");
+  assert.equal(api.capabilities.selfCheck, "live");
+  assert.equal(api.capabilities.custodianRecovery,
+    "live-persistence-notice-not-wired");
 });
 
-console.log(`\n${passed}/10 pass`);
+const catalog19 = Array.from({ length: 19 }, (_, i) =>
+  ({ id: "p" + i, actions: ["delete"] }));
+
+await test("catalog requires exactly 19 products", async () => {
+  const good = createApi96Client({ fetchImpl: mockFetch(() => ({
+    status: 200, json: { ok: true, count: 19, products: catalog19,
+      productionReady: false } })).fetchImpl });
+  assert.equal((await good.products96()).count, 19);
+  const short = createApi96Client({ fetchImpl: mockFetch(() => ({
+    status: 200, json: { ok: true, count: 18,
+      products: catalog19.slice(0, 18) } })).fetchImpl });
+  await assert.rejects(short.products96(), (e) => e.code === "bad_catalog");
+});
+
+await test("product and actions echoes are exact", async () => {
+  const { fetchImpl } = mockFetch((url) => url.endsWith("/actions")
+    ? { status: 200, json: { ok: true, product: "dropoo", count: 1,
+        actions: ["payout"] } }
+    : { status: 200, json: { ok: true,
+        product: { id: "dropoo", actions: ["payout"] } } });
+  const api = createApi96Client({ fetchImpl });
+  assert.equal((await api.product96("dropoo")).id, "dropoo");
+  assert.deepEqual((await api.productActions96("dropoo")).actions, ["payout"]);
+  const wrong = createApi96Client({ fetchImpl: mockFetch(() => ({
+    status: 200, json: { ok: true, product: { id: "ott-96" } } })).fetchImpl });
+  await assert.rejects(wrong.product96("dropoo"),
+    (e) => e.code === "bad_product_echo");
+});
+
+await test("fresh-approval check sends no gate token, never approves", async () => {
+  const { fetchImpl, calls } = mockFetch((url, body) => ({
+    status: 200, json: { ok: true, approved: false,
+      product: body.product, action: body.action, digest: body.digest } }));
+  const api = createApi96Client({ fetchImpl });
+  const res = await api.freshApprovalCheck({ username: "customer-name",
+    product: "photo-vault-96", action: "delete", target: "item-1" });
+  assert.equal(res.approved, false);
+  assert.equal("gateToken" in calls[0].body, false);
+  const liar = createApi96Client({ fetchImpl: mockFetch((url, body) => ({
+    status: 200, json: { ok: true, approved: true,
+      product: body.product, action: body.action, digest: body.digest } })).fetchImpl });
+  await assert.rejects(liar.freshApprovalCheck({ username: "customer-name",
+    product: "photo-vault-96", action: "delete", target: "item-1" }),
+    (e) => e.code === "check_mismatch");
+});
+
+await test("verify, sealed, custodian and self-check fail closed on mismatch", async () => {
+  const { fetchImpl } = mockFetch((url, body) => {
+    if (url.endsWith("/fresh-approval/verify")) return { status: 200,
+      json: { ok: true, approved: true, product: body.product, action: body.action } };
+    if (url.endsWith("/sealed/validate")) return { status: 200,
+      json: { ok: true, product: body.product, stored: false,
+        decryptableByServer: false } };
+    if (url.endsWith("/custodian/status")) return { status: 200,
+      json: { ok: true, custodiansRequired: 3, threshold: 2,
+        soloRecovery: false, productionReady: false } };
+    return { status: 200, json: { ok: true, products: 19, actions: 73,
+      endpoints: [], checks: [], productionReady: false } };
+  });
+  const api = createApi96Client({ fetchImpl });
+  assert.equal((await api.verifyFreshApproval({ token: "t",
+    product: "photo-vault-96", action: "delete", digest,
+    approver: "customer-name" })).approved, true);
+  assert.equal((await api.sealedValidate({ product: "photo-vault-96",
+    envelope: { version: 1 } })).stored, false);
+  assert.equal((await api.custodianStatus96()).threshold, 2);
+  assert.equal((await api.selfCheck96()).productionReady, false);
+  const stored = createApi96Client({ fetchImpl: mockFetch(() => ({
+    status: 200, json: { ok: true, product: "photo-vault-96",
+      stored: true, decryptableByServer: false } })).fetchImpl });
+  await assert.rejects(stored.sealedValidate({ product: "photo-vault-96",
+    envelope: {} }), (e) => e.code === "sealed_mismatch");
+});
+
+console.log(`\n${passed}/14 pass`);

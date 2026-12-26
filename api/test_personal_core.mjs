@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   createPersonalCore, validateSealedEnvelope, custodianStatus,
-  recoveryRequest, PRODUCTS, PRODUCT_IDS, TIER,
+  recoveryRequest, PRODUCTS, PRODUCT_IDS, PRODUCT_ACTIONS, TIER,
 } from "./personal-core.mjs";
 import { EXAMPLES } from "./examples/products/index.mjs";
 
@@ -24,14 +24,14 @@ const caps = { ok: true, api: "96", version: 1,
   live: ["one-login approval"], designed: ["custodian recovery status"],
   proposed: ["developer keys"], productionReady: false };
 
-await test("18 products, 5 education + 8 security + 5 expansion", async () => {
-  assert.equal(PRODUCTS.length, 18);
-  assert.equal(new Set(PRODUCT_IDS).size, 18);
+await test("19 products, 5 education + 8 security + 6 expansion", async () => {
+  assert.equal(PRODUCTS.length, 19);
+  assert.equal(new Set(PRODUCT_IDS).size, 19);
   const count = (e) => PRODUCTS.filter((p) => p.ecosystem === e).length;
-  assert.deepEqual([count("education"), count("security"), count("expansion")], [5, 8, 5]);
+  assert.deepEqual([count("education"), count("security"), count("expansion")], [5, 8, 6]);
 });
-await test("18 examples, one per product", async () => {
-  assert.equal(EXAMPLES.length, 18);
+await test("19 examples, one per product", async () => {
+  assert.equal(EXAMPLES.length, 19);
   assert.deepEqual(EXAMPLES.map((e) => e.product).sort(), [...PRODUCT_IDS].sort());
   assert.ok(EXAMPLES.every((e) => e.action));
 });
@@ -102,10 +102,48 @@ await test("recovery contract: proof hash only, waiting cannot shorten", async (
   assert.throws(() => recoveryRequest({ ...args, proofHash: "document.pdf" }),
     (e) => e.code === "bad_proof_hash");
 });
+await test("actions mirror: 19 products, 73 actions, examples allowlisted", async () => {
+  assert.deepEqual(Object.keys(PRODUCT_ACTIONS).sort(), [...PRODUCT_IDS].sort());
+  assert.equal(Object.values(PRODUCT_ACTIONS)
+    .reduce((n, a) => n + a.length, 0), 73);
+  for (const e of EXAMPLES) {
+    assert.ok(PRODUCT_ACTIONS[e.product].includes(e.action), e.product);
+  }
+  const core = createPersonalCore({ product: "photo-vault-96",
+    username: "customer-name",
+    fetchImpl: async () => { throw new Error("must not be called"); } });
+  await assert.rejects(
+    core.freshApproval({ action: "pay", target: "item-1", gateToken: "x" }),
+    (e) => e.code === "action_not_allowed_for_product");
+});
+await test("catalog entry, actions and contract check are usable", async () => {
+  const { fetchImpl } = mockFetch((url, body) => {
+    if (url.endsWith("/actions")) return { status: 200, json: { ok: true,
+      product: "dropoo", count: 10, actions: [...PRODUCT_ACTIONS.dropoo] } };
+    if (url.endsWith("/fresh-approval/check")) return { status: 200,
+      json: { ok: true, approved: false, product: body.product,
+        action: body.action, digest: body.digest } };
+    return { status: 200, json: { ok: true,
+      product: { id: "dropoo", actions: [...PRODUCT_ACTIONS.dropoo] } } };
+  });
+  const core = createPersonalCore({ product: "dropoo",
+    username: "customer-name", fetchImpl });
+  assert.equal((await core.catalogEntry()).id, "dropoo");
+  assert.equal((await core.actions()).count, 10);
+  const check = await core.freshApprovalCheck(
+    { action: "payout", target: "vendor-1" });
+  assert.equal(check.approved, false);
+});
 await test("self-check reads live health/capabilities honestly", async () => {
-  const { fetchImpl } = mockFetch((url) => url.endsWith("/api96/health")
-    ? { status: 200, json: { ok: true, service: "msr-4096-approval", api: "96", version: 1 } }
-    : { status: 200, json: caps });
+  const { fetchImpl } = mockFetch((url) => {
+    if (url.endsWith("/api96/health")) return { status: 200,
+      json: { ok: true, service: "msr-4096-approval", api: "96", version: 1 } };
+    if (url.endsWith("/api96/self-check")) return { status: 200,
+      json: { ok: true, products: 19, actions: 73, endpoints: ["x"],
+        checks: [], blockers: ["device-bound phone test"],
+        productionReady: false } };
+    return { status: 200, json: caps };
+  });
   const core = createPersonalCore({ product: "msr-4096", username: "customer-name", fetchImpl });
   const s = await core.selfCheck();
   assert.equal(s.ok, true); assert.equal(s.productionReady, false);
@@ -117,4 +155,4 @@ await test("self-check fails closed when server refuses", async () => {
   await assert.rejects(core.selfCheck(), (e) => e.code === "unreachable");
 });
 
-console.log(`\n${passed}/11 pass`);
+console.log(`\n${passed}/13 pass`);

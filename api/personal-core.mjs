@@ -5,23 +5,24 @@
 // nothing, sends no customer content, and fails closed: refused,
 // expired, offline or mismatched means nothing changes.
 //
-// Honest status (checked 2026-12-24): health, capabilities and shared
-// app approval are live on msr4096.com and report
-// productionReady:false. The device-bound phone test and an
-// independent review are still required before any production claim.
-// Custodian/recovery, sealed-record sync and self-check below are
-// contract builders/validators (designed), not live endpoints.
+// Honest status (2026-12-26): health, capabilities, 19-product
+// catalog, per-product actions, fresh-approval check/verify, sealed
+// validation, custodian status/recovery persistence and self-check
+// are live on msr4096.com and report productionReady:false (custodian
+// sealed notices queued in code, delivery channel not wired). The device-bound phone test and an
+// free review (DeepSeek/ChatGPT/GPU only, no paid audit) are still required before any production claim.
+// Local custodian/recovery builders below remain contract validators.
 
 import { createApi96Client, actionDigest, Api96Error } from "./client.mjs";
 
-export const PERSONAL_CORE_VERSION = "0.1.0";
+export const PERSONAL_CORE_VERSION = "0.2.0";
 export const TIER = Object.freeze({
   id: "personal", label: "Personal", price: "FREE",
   people: 1, login: "one-96-login",
   note: "One person, one 96 login for every product. No per-product signup or password.",
 });
 
-// All 18 products, from the public registry snapshot 2026-12-24.
+// All 19 products, from the public registry snapshot 2026-12-25 (Radio96 added).
 // frontend/backend status is honest: planned/none is stated, never guessed.
 export const PRODUCTS = Object.freeze([
   {
@@ -55,18 +56,18 @@ export const PRODUCTS = Object.freeze([
     "backendStatus": "planned",
     "auth": "parent-one-login",
     "customerData": "sealed-only",
-    "exampleAction": "export"
+    "exampleAction": "export-data"
   },
   {
     "id": "urdu-voice-96",
     "label": "Urdu Voice 96",
     "ecosystem": "education",
-    "frontendStatus": "none",
-    "frontend": null,
+    "frontendStatus": "live",
+    "frontend": "https://urdu-voice-96.sultanramzanrana.workers.dev/",
     "backendStatus": "planned",
     "auth": "parent-one-login",
     "customerData": "consent-hash-only",
-    "exampleAction": "revoke"
+    "exampleAction": "revoke-voice"
   },
   {
     "id": "clone-voice-96",
@@ -77,7 +78,7 @@ export const PRODUCTS = Object.freeze([
     "backendStatus": "planned",
     "auth": "parent-one-login",
     "customerData": "consent-hash-only",
-    "exampleAction": "revoke"
+    "exampleAction": "revoke-voice"
   },
   {
     "id": "msr-4096",
@@ -94,12 +95,12 @@ export const PRODUCTS = Object.freeze([
     "id": "security96",
     "label": "Security96",
     "ecosystem": "security",
-    "frontendStatus": "live-origin-unrecorded",
-    "frontend": null,
+    "frontendStatus": "live",
+    "frontend": "https://sultanramzanrana.github.io/security96-website/",
     "backendStatus": "planned",
     "auth": "one-login",
     "customerData": "sealed-only",
-    "exampleAction": "export"
+    "exampleAction": "export-report"
   },
   {
     "id": "photo-vault-96",
@@ -187,7 +188,7 @@ export const PRODUCTS = Object.freeze([
     "backendStatus": "live-origin-unrecorded",
     "auth": "product-accounts-96-protected",
     "customerData": "sealed-with-named-exception",
-    "exampleAction": "payout-change"
+    "exampleAction": "payout"
   },
   {
     "id": "ott-96",
@@ -221,9 +222,45 @@ export const PRODUCTS = Object.freeze([
     "auth": "product-accounts-96-protected",
     "customerData": "sealed-only",
     "exampleAction": "moderate"
+  },
+  {
+    "id": "radio96",
+    "label": "Radio96",
+    "ecosystem": "expansion",
+    "frontendStatus": "live",
+    "frontend": "https://beast-mode-96.github.io/radio96-website/",
+    "backendStatus": "planned",
+    "auth": "product-accounts-96-protected",
+    "customerData": "sealed-only",
+    "exampleAction": "go-live"
   }
 ].map((p) => Object.freeze(p)));
 export const PRODUCT_IDS = Object.freeze(PRODUCTS.map((p) => p.id));
+
+// Fresh-approval actions per product — mirror of the server allowlist.
+// An action outside this list is refused locally, before any gate
+// proof is sent. Server remains the authority.
+export const PRODUCT_ACTIONS = Object.freeze({
+  "noor-agent-96": Object.freeze(["send", "pay", "delete", "login"]),
+  "firststep96": Object.freeze(["export", "delete", "sync-on"]),
+  "ai-teacher-96": Object.freeze(["export-data", "delete-account", "delete-child", "enrol-voice"]),
+  "urdu-voice-96": Object.freeze(["enrol-voice", "revoke-voice", "delete-voice", "export"]),
+  "clone-voice-96": Object.freeze(["enrol-voice", "revoke-voice", "delete-voice", "export"]),
+  "msr-4096": Object.freeze(["delete-account", "recovery", "add-device", "revoke-device"]),
+  "security96": Object.freeze(["run-deep-check", "export-report"]),
+  "photo-vault-96": Object.freeze(["delete", "download", "export", "share", "recovery", "bulk-delete", "approval-off", "import"]),
+  "digital-vault-96": Object.freeze(["reveal", "export", "delete", "recovery"]),
+  "distribution-96": Object.freeze(["approve", "recovery", "replace-custodian"]),
+  "vpn-96": Object.freeze(["delete-account", "export"]),
+  "simple-96": Object.freeze(["delete-account", "export", "recovery"]),
+  "meeting-notes-96": Object.freeze(["share", "export", "delete"]),
+  "floating-meter96": Object.freeze(["sync-on", "export", "delete-account"]),
+  "dropoo": Object.freeze(["payment", "payout", "rates", "tax", "vendor-status", "manager-grant", "refund", "cash-drop", "staff-scope", "migration"]),
+  "ott-96": Object.freeze(["publish", "delete-account", "export"]),
+  "crosspost96": Object.freeze(["disconnect", "delete-account", "export"]),
+  "aman-majlis": Object.freeze(["moderate", "delete-account", "export"]),
+  "radio96": Object.freeze(["go-live", "delete-account", "export"])
+});
 
 export function productById(id) {
   const p = PRODUCTS.find((x) => x.id === id);
@@ -323,8 +360,29 @@ export function createPersonalCore({ product, username, baseUrl, fetchImpl } = {
       words: "One 96 login for every app." }),
     health: () => api.api96Health(),
     capabilities: () => api.capabilities96(),
+    catalog: () => api.products96(),
+    catalogEntry: () => api.product96(p.id),
+    actions: () => api.productActions96(p.id),
+    allowedActions: PRODUCT_ACTIONS[p.id],
+    freshApprovalCheck: ({ action, target } = {}) => {
+      if (!PRODUCT_ACTIONS[p.id].includes(action)) {
+        throw new Api96Error("action_not_allowed_for_product");
+      }
+      return api.freshApprovalCheck(
+        { username: u, product: p.id, action, target });
+    },
+    verifyFreshApproval: ({ token, action, digest } = {}) =>
+      api.verifyFreshApproval(
+        { token, product: p.id, action, digest, approver: u }),
+    sealedValidate: (envelope) =>
+      api.sealedValidate({ product: p.id, envelope }),
+    custodianStatusLive: () => api.custodianStatus96(),
+    custodianRecoveryStatus: (id) => api.custodianRecoveryStatus96(id),
     // Fresh approval bound to this exact product + action + target.
     async freshApproval({ action, target, gateToken } = {}) {
+      if (!PRODUCT_ACTIONS[p.id].includes(action)) {
+        throw new Api96Error("action_not_allowed_for_product");
+      }
       const digest = await actionDigest(p.id, action, target, u);
       return api.requestAppApproval({
         username: u, app: p.id, action, target, digest, gateToken });
@@ -335,13 +393,20 @@ export function createPersonalCore({ product, username, baseUrl, fetchImpl } = {
       recoveryRequest({ ...args, username: u, product: p.id }),
     // Customer self-check: live health + capabilities, honestly read.
     async selfCheck() {
-      const [health, caps] = await Promise.all([api.api96Health(), api.capabilities96()]);
-      if (health.ok !== true || caps.ok !== true) throw new Api96Error("unhealthy");
+      const [health, caps, check] = await Promise.all([
+        api.api96Health(), api.capabilities96(), api.selfCheck96()]);
+      if (health.ok !== true || caps.ok !== true || check.ok !== true) {
+        throw new Api96Error("unhealthy");
+      }
       return Object.freeze({ ok: true, product: p.id, tier: "personal",
+        products: check.products, actions: check.actions,
+        endpoints: check.endpoints, checks: check.checks,
+        blockers: check.blockers || [],
         live: caps.live || [], designed: caps.designed || [],
         proposed: caps.proposed || [],
-        productionReady: caps.productionReady === true,
-        words: caps.productionReady === true
+        productionReady: check.productionReady === true &&
+          caps.productionReady === true,
+        words: check.productionReady === true
           ? "Your 96 protection is on."
           : "Your 96 protection is on. Final checks are still running." });
     },

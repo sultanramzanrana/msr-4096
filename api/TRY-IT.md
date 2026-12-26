@@ -7,7 +7,7 @@ protection core stays private and is never published.
 **Please try it and tell us what breaks.** Health and capabilities
 are live now; approval needs the device confirmation flow. Honest
 limit first: the server reports `productionReady: false`. The
-device-bound phone test and an independent review must pass before
+device-bound phone test and a free review (DeepSeek/ChatGPT/GPU only, no paid audit) must pass before
 any production claim, and nothing here should protect real customer
 data yet.
 
@@ -15,19 +15,27 @@ data yet.
 
 - Health: https://msr4096.com/api96/health
 - Capabilities: https://msr4096.com/api96/capabilities
+- Products (19): https://msr4096.com/api96/products
+- Self-check: https://msr4096.com/api96/self-check
+- Custodian status: https://msr4096.com/api96/custodian/status
 - Approval health: https://msr4096.com/api/approval/health
 - Source: https://github.com/sultanramzanrana/msr-4096/tree/main/api
 
 ```sh
 curl -s https://msr4096.com/api96/health
 curl -s https://msr4096.com/api96/capabilities
+curl -s https://msr4096.com/api96/products
+curl -s https://msr4096.com/api96/products/photo-vault-96/actions
+curl -s https://msr4096.com/api96/self-check
 ```
 
 Expected today: `ok:true`, live = one-login approval, fresh
-fingerprint approval, app approval; designed = custodian recovery
-status, sealed sync references, customer self-check; proposed =
-signed webhooks, developer keys, commerce step-up;
-`productionReady:false`.
+fingerprint approval, app approval, sealed envelope validation,
+19-product catalog, per-product capabilities/actions, fresh-approval
+contract check + verify, self-check, custodian recovery persistence
+(sealed records); designed = custodian notice delivery channel, sealed sync
+references; proposed = signed webhooks, developer keys, commerce
+step-up; `productionReady:false`.
 
 ## 2. Run the client (Node 18+)
 
@@ -56,17 +64,17 @@ const ok = await core.freshApproval({
   action: "delete", target: "item-reference-1", gateToken });
 ```
 
-## 3. All 18 products
+## 3. All 19 products
 
 | Product | Ecosystem | Product id | Example action | Frontend | Example |
 |---|---|---|---|---|---|
 | Noor Agent 96 | education | `noor-agent-96` | send | [live](https://noor.msr4096.com/) | [example](examples/products/noor-agent-96.mjs) |
 | FirstStep96 | education | `firststep96` | export | [live](https://firststep.msr4096.com/) | [example](examples/products/firststep96.mjs) |
-| AI Teacher 96 | education | `ai-teacher-96` | export | [live](https://beast-mode-96.github.io/ai-teacher-96-website/) | [example](examples/products/ai-teacher-96.mjs) |
-| Urdu Voice 96 | education | `urdu-voice-96` | revoke | none | [example](examples/products/urdu-voice-96.mjs) |
-| Clone Voice 96 | education | `clone-voice-96` | revoke | none | [example](examples/products/clone-voice-96.mjs) |
+| AI Teacher 96 | education | `ai-teacher-96` | export-data | [live](https://beast-mode-96.github.io/ai-teacher-96-website/) | [example](examples/products/ai-teacher-96.mjs) |
+| Urdu Voice 96 | education | `urdu-voice-96` | revoke-voice | [live](https://urdu-voice-96.sultanramzanrana.workers.dev/) | [example](examples/products/urdu-voice-96.mjs) |
+| Clone Voice 96 | education | `clone-voice-96` | revoke-voice | none | [example](examples/products/clone-voice-96.mjs) |
 | MSR 4096 | security | `msr-4096` | revoke-device | [live](https://msr4096.com/) | [example](examples/products/msr-4096.mjs) |
-| Security96 | security | `security96` | export | live-origin-unrecorded | [example](examples/products/security96.mjs) |
+| Security96 | security | `security96` | export-report | [live](https://sultanramzanrana.github.io/security96-website/) | [example](examples/products/security96.mjs) |
 | Photo Vault 96 | security | `photo-vault-96` | delete | [live](https://sultanramzanrana.github.io/photo-vault-96-website/) | [example](examples/products/photo-vault-96.mjs) |
 | 96 Digital Vault | security | `digital-vault-96` | reveal | device-only | [example](examples/products/digital-vault-96.mjs) |
 | 96 Distribution | security | `distribution-96` | replace-custodian | planned | [example](examples/products/distribution-96.mjs) |
@@ -74,29 +82,31 @@ const ok = await core.freshApproval({
 | Simple 96 | security | `simple-96` | delete-account | [live](https://beast-mode-96.github.io/simple-96-website/) | [example](examples/products/simple-96.mjs) |
 | Meeting Notes 96 | security | `meeting-notes-96` | share | [live](https://sultanramzanrana.github.io/meeting-notes-96-website/) | [example](examples/products/meeting-notes-96.mjs) |
 | Floating Meter96 | expansion | `floating-meter96` | sync-on | planned | [example](examples/products/floating-meter96.mjs) |
-| Dropoo | expansion | `dropoo` | payout-change | [live](https://sultanramzanrana.github.io/dropoo-website/) | [example](examples/products/dropoo.mjs) |
+| Dropoo | expansion | `dropoo` | payout | [live](https://sultanramzanrana.github.io/dropoo-website/) | [example](examples/products/dropoo.mjs) |
 | OTT 96 | expansion | `ott-96` | publish | [live](https://beast-mode-96.github.io/msr-ott-website/) | [example](examples/products/ott-96.mjs) |
 | CrossPost96 | expansion | `crosspost96` | disconnect | [live](https://crosspost96.msr4096.com/) | [example](examples/products/crosspost96.mjs) |
 | Aman Majlis | expansion | `aman-majlis` | moderate | [live](https://mena-social-site.sultanramzanrana.workers.dev/) | [example](examples/products/aman-majlis.mjs) |
+| Radio96 | expansion | `radio96` | go-live | [live](https://beast-mode-96.github.io/radio96-website/) | [example](examples/products/radio96.mjs) |
 
 Registry-ready does not mean wired, and wired does not mean
 production-ready. Frontend/backend status per product is in
 `personal-core.mjs` (`PRODUCTS`) and `PRODUCT-MAP.md`, stated
 honestly as live, planned or none.
 
-## 4. What is designed, not live yet
+## 4. Live contracts, honest limits
 
-- **Sealed records:** `validateSealedEnvelope()` checks the
-  ciphertext-only envelope a device-sealed record syncs as. Readable
-  fields, filenames, passphrases, shares and private keys are refused.
-- **Custodians & recovery:** `custodianStatus()` /
-  `recoveryRequest()` build the contract: exactly 3 custodians chosen
-  by the owner, any 2 plus the server, proof hash only, waiting at
-  least 30 days, holder notification and veto. No single custodian
-  can recover alone; custodian passphrases are never stored by us.
-  These are contract builders, not live endpoints.
-- **Self-check:** `selfCheck()` reads live health/capabilities and
-  reports `productionReady` exactly as the server states it.
+- **Sealed records:** `POST /api96/sealed/validate` validates the exact
+  ciphertext-only envelope shape; nothing is stored and the server
+  cannot decrypt. Sealed-record sync itself is designed, not live.
+- **Custodians & recovery:** status, enroll and recovery
+  request/approve/veto/finalize endpoints persist sealed records only:
+  exactly 3 custodians, any 2 plus the server, proof hash only,
+  30-day waiting, veto. Notice delivery is not wired, so
+  `productionReady` stays false. No single custodian can recover
+  alone; custodian passphrases are never stored by us.
+- **Self-check:** `GET /api96/self-check` reports endpoint/product/
+  action counts, checks and blockers, with `productionReady` exactly
+  as stated. The SDK `selfCheck()` reads it with health/capabilities.
 
 ## 5. Rules that never bend
 

@@ -1,21 +1,24 @@
 openapi: 3.1.0
 info:
   title: 96 API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     One 96 login and one protection system for every 96 product.
     Fresh device confirmation for important actions, device
     registration, and protected work assignment.
 
-    Honest status (checked 2026-12-24): shared app approval is
-    deployed on msr4096.com with fail-closed checks passed; the
-    device-bound phone test is still required before any production
-    claim. /api96/health and /api96/capabilities are live and report
-    productionReady:false. The /api96/* device and work surface is
-    built and tested in coder and is not claimed live. Custodian,
-    recovery, sealed-record sync and self-check are designed
-    contracts (schemas below, x-96-status: designed), not live
-    endpoints. Webhooks and developer keys are proposed.
+    Honest status (2026-12-26): shared app approval is deployed on
+    msr4096.com with fail-closed checks passed; the device-bound
+    phone test and independent review are still required before any
+    production claim. Live /api96/* surface: health, capabilities,
+    19-product catalog, per-product capabilities/actions (73 actions),
+    fresh-approval contract check + verify, sealed-envelope
+    validation (stores nothing, cannot decrypt), custodian
+    status/enroll/recovery persistence (sealed records only, notice
+    delivery not wired) and self-check — all report
+    productionReady:false. The device and work surface is built and
+    tested in coder and is not claimed live. Sealed-record sync is
+    designed; webhooks and developer keys are proposed.
 
     Products send only opaque target references or digests. Customer
     content, passphrases, shares and private keys never reach this
@@ -100,6 +103,296 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Capabilities'
+  /api96/products:
+    get:
+      summary: 19-product catalog with per-product actions (live)
+      operationId: api96Products
+      responses:
+        '200':
+          description: Catalog; count is 19, productionReady false
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCatalog'
+  /api96/products/{id}:
+    get:
+      summary: One product with capabilities and actions (live)
+      operationId: api96Product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '404':
+          description: Unknown product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/products/{id}/capabilities:
+    get:
+      summary: One product capabilities (live, same detail as product)
+      operationId: api96ProductCapabilities
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Product detail with capabilities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '404':
+          description: Unknown product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/products/{id}/actions:
+    get:
+      summary: Fresh-approval actions allowed for one product (live)
+      operationId: api96ProductActions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Exact action allowlist for the product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  product: { type: string }
+                  count: { type: integer }
+                  actions:
+                    type: array
+                    items: { type: string }
+                  approvalTtlSeconds: { type: integer, example: 120 }
+                  productionReady: { type: boolean, enum: [false] }
+        '404':
+          description: Unknown product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/fresh-approval/check:
+    post:
+      summary: Validate a fresh-approval binding without approving (live)
+      description: |
+        Contract check only. Validates exact product, action, opaque
+        target and digest. Never approves, never mints a token, and
+        refuses any extra field — a gate proof sent here is refused,
+        not consumed. Approval still needs the device confirmation
+        flow at POST /api/approval/app-approve.
+      operationId: freshApprovalCheck
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, product, action, target, digest]
+              additionalProperties: false
+              properties:
+                username: { type: string }
+                product: { type: string }
+                action: { type: string }
+                target: { type: string, maxLength: 128 }
+                digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+      responses:
+        '200':
+          description: Contract valid; approved is always false
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, enum: [true] }
+                  approved: { type: boolean, enum: [false] }
+                  check: { type: string, enum: [contract-valid] }
+                  product: { type: string }
+                  action: { type: string }
+                  digest: { type: string }
+                  productionReady: { type: boolean, enum: [false] }
+        '400':
+          description: Refused; nothing was changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/fresh-approval/verify:
+    post:
+      summary: Verify a signed fresh-approval token (live)
+      description: |
+        Product backends verify here so the signing secret never
+        leaves the approval Worker. Exact product, action, digest and
+        approver binding, device-bound, 120-second lifetime.
+      operationId: freshApprovalVerify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, product, action, digest, approver]
+              properties:
+                token: { type: string }
+                product: { type: string }
+                action: { type: string }
+                digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+                approver: { type: string }
+      responses:
+        '200':
+          description: Approved token for the exact binding
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  approved: { type: boolean, enum: [true] }
+                  product: { type: string }
+                  action: { type: string }
+        '403':
+          description: Approval refused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/sealed/validate:
+    post:
+      summary: Validate a sealed envelope shape; stores nothing (live)
+      operationId: sealedValidate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product, envelope]
+              additionalProperties: false
+              properties:
+                product: { type: string }
+                envelope:
+                  $ref: '#/components/schemas/SealedEnvelope'
+      responses:
+        '200':
+          description: Exact sealed shape; stored false, server cannot decrypt
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  product: { type: string }
+                  stored: { type: boolean, enum: [false] }
+                  decryptableByServer: { type: boolean, enum: [false] }
+        '400':
+          description: Sealed envelope refused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refusal'
+  /api96/custodian/status:
+    get:
+      summary: Custodian recovery contract and deployment status (live)
+      operationId: custodianStatus
+      responses:
+        '200':
+          description: Persistence deployed; notice delivery not wired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustodianStatusLive'
+        '503':
+          description: Not deployed; fail-closed, same contract body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustodianStatusLive'
+  /api96/custodian/enroll:
+    post:
+      summary: Enroll one custodian public key (sealed records only)
+      operationId: custodianEnroll
+      responses:
+        '200': { description: Enrolled }
+        '400': { description: Refused; nothing was changed }
+        '501': { description: Not deployed; fail-closed }
+  /api96/custodian/recovery/request:
+    post:
+      summary: Open a recovery request (proof hash only, 30-day waiting)
+      operationId: custodianRecoveryRequest
+      responses:
+        '200': { description: Pending; waiting period cannot shorten }
+        '400': { description: Refused; nothing was changed }
+        '501': { description: Not deployed; fail-closed }
+  /api96/custodian/recovery/approve:
+    post:
+      summary: Custodian approval (signed; 2 of 3 plus server required)
+      operationId: custodianRecoveryApprove
+      responses:
+        '200': { description: Approval recorded }
+        '400': { description: Refused; nothing was changed }
+        '501': { description: Not deployed; fail-closed }
+  /api96/custodian/recovery/veto:
+    post:
+      summary: Veto a pending recovery before finalize
+      operationId: custodianRecoveryVeto
+      responses:
+        '200': { description: Vetoed permanently }
+        '400': { description: Refused; nothing was changed }
+        '501': { description: Not deployed; fail-closed }
+  /api96/custodian/recovery/finalize:
+    post:
+      summary: Finalize after threshold, waiting and no veto
+      operationId: custodianRecoveryFinalize
+      responses:
+        '200': { description: Short-lived server attestation only }
+        '400': { description: Refused; nothing was changed }
+        '501': { description: Not deployed; fail-closed }
+  /api96/custodian/recovery/status:
+    get:
+      summary: Recovery request status by opaque id
+      operationId: custodianRecoveryStatus
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Status }
+        '400': { description: Refused }
+  /api96/self-check:
+    get:
+      summary: Endpoint/product/action counts, checks and blockers (live)
+      operationId: api96SelfCheck
+      responses:
+        '200':
+          description: Self-check; productionReady false until blockers pass
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SelfCheck'
+        '503':
+          description: Not configured; same honest body, ok false
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SelfCheck'
   /api96/device/register:
     post:
       summary: Register a device public key
@@ -407,25 +700,91 @@ components:
         productionReady:
           type: boolean
           description: Reported exactly as true/false; false until the device-bound phone test and independent review pass.
+    Product:
+      type: object
+      properties:
+        id: { type: string }
+        label: { type: string }
+        ecosystem: { type: string, enum: [education, security, expansion] }
+        frontendStatus: { type: string }
+        frontend: { type: [string, 'null'] }
+        backendStatus: { type: string }
+        auth: { type: string }
+        customerData: { type: string }
+        actions:
+          type: array
+          items: { type: string }
+        capabilities: { type: object, additionalProperties: true }
+        productionReady: { type: boolean, enum: [false] }
+    ProductCatalog:
+      type: object
+      properties:
+        ok: { type: boolean }
+        api: { type: string, example: '96' }
+        version: { type: integer }
+        count: { type: integer, enum: [19] }
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        productionReady: { type: boolean, enum: [false] }
+    ProductDetail:
+      type: object
+      properties:
+        ok: { type: boolean }
+        product:
+          $ref: '#/components/schemas/Product'
+        productionReady: { type: boolean, enum: [false] }
+    CustodianStatusLive:
+      type: object
+      properties:
+        ok: { type: boolean }
+        status: { type: string }
+        custodiansRequired: { type: integer, enum: [3] }
+        threshold: { type: integer, enum: [2] }
+        serverPartRequired: { type: boolean, enum: [true] }
+        noticeDelivery: { type: string, enum: [not-wired] }
+        failClosed: { type: boolean, enum: [true] }
+        soloRecovery: { type: boolean, enum: [false] }
+        productionReady: { type: boolean, enum: [false] }
+    SelfCheck:
+      type: object
+      properties:
+        ok: { type: boolean }
+        products: { type: integer, enum: [19] }
+        actions: { type: integer }
+        endpoints:
+          type: array
+          items: { type: string }
+        checks:
+          type: array
+          items: { type: object, additionalProperties: true }
+        blockers:
+          type: array
+          items: { type: string }
+        productionReady: { type: boolean, enum: [false] }
     SealedEnvelope:
-      x-96-status: designed
+      x-96-status: live-validate-only
       type: object
       description: |
-        Ciphertext-only envelope for a record sealed on the customer
-        device. Readable content, filenames, passphrases, shares and
-        private keys are refused. Contract schema, not a live endpoint.
-      required: [version, product, ref, suite_id, ciphertext, wrapped_key, nonce, size_bucket, epoch]
+        Exact ciphertext-only envelope for a record sealed on the
+        customer device (Protect96 shape). Extra fields, readable
+        content, filenames, passphrases, shares and private keys are
+        refused. Validation stores nothing; the server cannot decrypt.
+      required: [record_id, account_ref, product, suite_id, epoch, size_bucket, ciphertext, wrapped_dek_owner, wrapped_dek_recovery, version, created_minute]
+      additionalProperties: false
       properties:
-        version: { type: integer, enum: [1] }
-        product: { type: string, description: One of the 18 product ids }
-        ref: { type: string, description: Opaque reference only }
-        suite_id: { type: string, enum: ['96-SYM-1', '96-SIG-H1', '96-KEM-H1', '96-AUTH-H1'] }
-        ciphertext: { type: string, description: base64url }
-        wrapped_key: { type: string, description: base64url }
-        nonce: { type: string, description: base64url }
-        size_bucket: { type: integer, enum: [1024, 4096, 16384, 65536, 262144] }
+        record_id: { type: string, description: Opaque base64url reference }
+        account_ref: { type: string, description: Opaque base64url reference }
+        product: { type: string, description: One of the 19 product ids }
+        suite_id: { type: string, enum: ['96-NEON-1'] }
         epoch: { type: integer, minimum: 1 }
-        digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+        size_bucket: { type: integer, enum: [1024, 4096, 16384, 65536, 262144] }
+        ciphertext: { type: string, description: base64url, exact bucket length }
+        wrapped_dek_owner: { type: string, description: base64url wrapped key }
+        wrapped_dek_recovery: { type: [string, 'null'], description: base64url wrapped key or null }
+        version: { type: integer, enum: [1] }
+        created_minute: { type: integer, minimum: 0 }
     CustodianStatus:
       x-96-status: designed
       type: object

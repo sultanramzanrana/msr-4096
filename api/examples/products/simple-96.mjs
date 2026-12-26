@@ -21,3 +21,12 @@ export async function confirmDeleteAccount({ username, targetReference, gateToke
     return false; // "That did not confirm. Nothing was changed."
   }
 }
+
+// Usable without a gate proof: live catalog entry + self-check.
+export async function catalogAndSelfCheck(username) {
+  const core = personalCoreFor(username);
+  const [product, check] = await Promise.all([
+    core.catalogEntry(), core.selfCheck()]);
+  return { product: product.id, actions: product.actions,
+    productionReady: check.productionReady };
+}

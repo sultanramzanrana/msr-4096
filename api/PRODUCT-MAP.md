@@ -7,7 +7,7 @@ genuinely needed — never a new signup.
 
 Status is honest per product: registry-ready does not mean the client
 is wired, and wired does not mean production-ready. The device-bound
-phone test and independent review gate every production claim.
+phone test and free review (DeepSeek/ChatGPT/GPU only, no paid audit) gate every production claim.
 
 ## Security ecosystem (8)
 

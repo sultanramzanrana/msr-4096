@@ -5,13 +5,16 @@
 // mismatched means nothing changes. Only opaque references and digests
 // ever leave the device through this client.
 //
-// Honest status (checked 2026-12-24): shared app approval is deployed
-// on msr4096.com; the device-bound phone test is still required before
-// any production claim. Health and capabilities
-// under /api96/* are live and report productionReady:false; the
-// device and work surface is coder-tested and not claimed live.
+// Honest status (2026-12-26): health, capabilities, the 19-product
+// catalog, per-product capabilities/actions, fresh-approval contract
+// check + verify, sealed-envelope validation, custodian status and
+// self-check are the live /api96/* surface on msr4096.com and report
+// productionReady:false. Shared app approval is deployed; the
+// device-bound phone test and free review (DeepSeek/ChatGPT/GPU only, no paid audit) are still required
+// before any production claim. The device and work surface is
+// coder-tested and not claimed live.
 
-export const API96_VERSION = "0.1.0";
+export const API96_VERSION = "0.2.0";
 
 export const CAPABILITIES = Object.freeze({
   health: "live",
@@ -20,9 +23,15 @@ export const CAPABILITIES = Object.freeze({
   deviceRegister: "coder",
   ignition: "coder",
   workAssign: "coder",
-  custodianRecovery: "designed",
+  products: "live",
+  productCapabilities: "live",
+  freshApprovalCheck: "live",
+  freshApprovalVerify: "live",
+  sealedValidate: "live",
+  custodianStatus: "live",
+  custodianRecovery: "live-persistence-notice-not-wired",
   sealedDataSync: "designed",
-  selfCheckAudit: "designed",
+  selfCheck: "live",
   webhooks: "proposed",
   developerKeys: "proposed",
 });
@@ -146,6 +155,116 @@ export function createApi96Client({
           res.digest !== expected || res.approver !== u ||
           typeof res.approval_token !== "string" || !res.approval_token) {
         throw new Api96Error("approval_mismatch");
+      }
+      return res;
+    },
+
+    // 19-product catalog. Count and ids are checked; a short or
+    // malformed catalog is refused, never guessed.
+    async products96() {
+      const res = await call("GET", "/api96/products");
+      if (res.ok !== true || res.count !== 19 ||
+          !Array.isArray(res.products) || res.products.length !== 19 ||
+          res.products.some((p) => !p.id || !Array.isArray(p.actions))) {
+        throw new Api96Error("bad_catalog");
+      }
+      return res;
+    },
+
+    async product96(product) {
+      const id = cleanId(product, "bad_product");
+      const res = await call("GET", "/api96/products/" + id);
+      if (res.ok !== true || !res.product || res.product.id !== id) {
+        throw new Api96Error("bad_product_echo");
+      }
+      return res.product;
+    },
+
+    async productActions96(product) {
+      const id = cleanId(product, "bad_product");
+      const res = await call("GET", "/api96/products/" + id + "/actions");
+      if (res.ok !== true || res.product !== id ||
+          !Array.isArray(res.actions) || res.count !== res.actions.length) {
+        throw new Api96Error("bad_actions_echo");
+      }
+      return res;
+    },
+
+    // Contract check only: validates product/action/target/digest
+    // binding. It must come back approved:false — a check that claims
+    // approval is refused. No gate token is sent here.
+    async freshApprovalCheck({ username, product, action, target } = {}) {
+      const u = cleanUsername(username);
+      const id = cleanId(product, "bad_product");
+      const act = cleanId(action, "bad_action");
+      const t = cleanTarget(target);
+      const digest = await actionDigest(id, act, t, u);
+      const res = await call("POST", "/api96/fresh-approval/check", {
+        username: u, product: id, action: act, target: t, digest });
+      if (res.ok !== true || res.approved !== false ||
+          res.product !== id || res.action !== act || res.digest !== digest) {
+        throw new Api96Error("check_mismatch");
+      }
+      return res;
+    },
+
+    // Product backend verifies a signed fresh-approval token; the
+    // signing secret never leaves the approval Worker.
+    async verifyFreshApproval({ token, product, action, digest, approver } = {}) {
+      const id = cleanId(product, "bad_product");
+      const act = cleanId(action, "bad_action");
+      if (typeof token !== "string" || !token ||
+          !DIGEST_RE.test(String(digest || ""))) {
+        throw new Api96Error("bad_verify_input");
+      }
+      const res = await call("POST", "/api96/fresh-approval/verify", {
+        token, product: id, action: act, digest,
+        approver: cleanUsername(approver) });
+      if (res.approved !== true || res.product !== id || res.action !== act) {
+        throw new Api96Error("verify_mismatch");
+      }
+      return res;
+    },
+
+    // Sealed-envelope shape validation only. Nothing is stored and
+    // the server cannot decrypt; both facts must be echoed.
+    async sealedValidate({ product, envelope } = {}) {
+      const id = cleanId(product, "bad_product");
+      if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) {
+        throw new Api96Error("bad_envelope");
+      }
+      const res = await call("POST", "/api96/sealed/validate",
+        { product: id, envelope });
+      if (res.ok !== true || res.product !== id || res.stored !== false ||
+          res.decryptableByServer !== false) {
+        throw new Api96Error("sealed_mismatch");
+      }
+      return res;
+    },
+
+    async custodianStatus96() {
+      const res = await call("GET", "/api96/custodian/status");
+      if (res.custodiansRequired !== 3 || res.threshold !== 2 ||
+          res.soloRecovery !== false) {
+        throw new Api96Error("bad_custodian_status");
+      }
+      return res;
+    },
+
+    async custodianRecoveryStatus96(id) {
+      const rid = cleanTarget(id);
+      return call("GET", "/api96/custodian/recovery/status?id=" +
+        encodeURIComponent(rid));
+    },
+
+    // Self-check: endpoint/product/action counts and honest blockers.
+    // productionReady is reported exactly as the server states it.
+    async selfCheck96() {
+      const res = await call("GET", "/api96/self-check");
+      if (res.ok !== true || res.products !== 19 ||
+          !Array.isArray(res.endpoints) || !Array.isArray(res.checks) ||
+          typeof res.productionReady !== "boolean") {
+        throw new Api96Error("bad_self_check");
       }
       return res;
     },
