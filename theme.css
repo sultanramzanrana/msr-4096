@@ -269,3 +269,44 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(10,31,68,.08)
 #cards .admin-cell button{min-height:48px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}a.card:hover{transform:none}}
 @media (max-width:640px){.admin-grid{grid-template-columns:1fr}.auth-main{max-width:100%}}
+
+/* Professional polish v2 2026-12-26 — original MSR design, 96 stamp + box system kept.
+   Cleaner rhythm, stronger hierarchy, compact footer, phone-first. */
+body{background:#F7F3E8}
+.wrap{max-width:1120px}
+.site-header{box-shadow:0 1px 0 rgba(10,31,68,.06)}
+.header-inner{min-height:68px}
+.stamp-mini{background:#061633;color:var(--gold);border-color:var(--gold);font-size:.95rem}
+.site-nav a[href="signin.html"]{background:#061633;color:#fff;margin-left:8px;padding:0 18px;border-radius:999px;min-height:44px}
+.site-nav a[href="signin.html"]:hover{background:#123A7A}
+.hero{padding-top:22px}
+.hero .wrap{border-radius:16px;padding:44px 40px}
+.hero h1{font-size:clamp(2.6rem,6.5vw,4.4rem);line-height:1.04}
+.hero .lead{font-size:1.18rem}
+.stamp{width:228px;height:228px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.25))}
+.section{padding:9px 20px}
+.section .wrap{border-radius:14px;padding:28px}
+.section h2{max-width:22em}
+.rows{gap:14px}
+.rows article{border-radius:12px;padding:20px}
+.rows article h3{font-size:1.12rem}
+.name-ledger li{font-family:var(--sans);font-weight:600;font-size:.95rem}
+.card{border-radius:12px;padding:18px}
+.faq summary{min-height:52px}
+.btn{min-height:52px;padding:13px 26px;font-size:1rem}
+.btn:focus-visible,.filter:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cta-band{background:#061633;color:#fff;border-radius:14px;border-top:4px solid var(--gold);padding:28px}
+.cta-band h2{color:#fff}.cta-band .lead{color:#D7E1F5}
+.cta-band .btn{background:var(--gold);border-color:var(--gold);color:#061633}
+.site-footer{padding:14px 0 12px;margin-top:14px}
+.site-footer .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.foot-brand{margin:0}
+.site-footer nav{margin:0}
+.foot-note{flex:1 1 100%}
+@media (max-width:640px){
+  .hero .wrap{padding:24px 18px}
+  .section .wrap{padding:20px 16px}
+  .stamp{width:158px;height:158px}
+  .site-nav a[href="signin.html"]{padding:0 14px}
+  .cta-band{padding:22px 18px}
+}
