@@ -50,6 +50,8 @@ function esc(t){return String(t).replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;"
 function render(r){
   let h="<p><b>"+esc(r.clearWords||"Done")+"</b></p>";
   if(r.note)h+="<p>"+esc(r.note)+"</p>";
+  if(r.accountLinked)h+='<p><b>Account linked: '+esc(r.account||"sultanramzan")+'</b></p><p><a href="/signin?mode=return&u=sultanramzan">Now sign in with Return login</a></p>';
+  else if(r.accountLinked===false)h+="<p><b>Account not linked yet:</b> "+esc(r.error||"tap Link my account once")+"</p>";
   if(Array.isArray(r.productList)){
     h+='<div class="admin-grid">'+r.productList.map((p)=>
       '<div class="admin-cell"><b>'+esc(p.name)+'</b><span>'+esc(p.group)+'</span>'+
