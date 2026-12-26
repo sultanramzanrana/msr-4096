@@ -28,7 +28,12 @@ function attachAction(btn){
     try{
       const username=$("username").value.trim().toLowerCase().replace(/\s+/g,"");
       const action=btn.dataset.action, clearWords=btn.dataset.words, label=btn.dataset.label||clearWords;
-      const target=btn.dataset.target||"all";
+      let target=btn.dataset.target||"all";
+      if(action==="admin-enroll-notice-email"){
+        const inp=$("noticeEmail");
+        target=(inp?inp.value:"").trim().toLowerCase();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target))throw new Error("Enter your recovery notice email first, then tap once.");
+      }
       if(!window.PublicKeyCredential||!navigator.credentials)
         throw Object.assign(new Error("not supported"),{name:"NotSupportedError"});
       $("status").textContent=label+". Touch your fingerprint now.";
@@ -103,6 +108,12 @@ function render(r){
         :'<span>Slot 3 empty. Test ke liye Sultan ko TEST custodian bana sakte hain.</span>'+
         '<button type="button" data-action="admin-enroll-test-slot3" data-target="slot-3" data-label="Enroll Sultan as TEST custodian slot 3" data-words="Enroll Sultan as TEST custodian slot 3 (test only, reversible)">Enroll me as TEST slot 3 \u2014 fingerprint</button>')+
       '</div>';
+    const noticeState=r.noticeEmailEnrolled?"Recovery notice email: enrolled (sealed).":r.distributionKeyEnrolled===false?"Recovery notice email: not enrolled yet. Distribution slot 2 first.":"Recovery notice email: not enrolled yet.";
+    const channelState=r.noticeChannelEmail?"Mail sending: ON.":"Mail sending: OFF until the SendPulse key is added by secure entry.";
+    $("custodianCard").innerHTML+='<div class="admin-cell"><b>Recovery notice</b>'+
+      '<span>'+noticeState+'</span><span>'+channelState+'</span>'+
+      '<label>Notice email<input id="noticeEmail" type="email" autocomplete="email" value="sultanramzanrana@gmail.com"></label>'+
+      '<button type="button" data-action="admin-enroll-notice-email" data-label="Enroll recovery notice email" data-words="Enroll my recovery notice email with one fingerprint">Enroll notice email \u2014 fingerprint</button></div>';
     $("custodianCard").querySelectorAll("button[data-action]").forEach(attachAction);
   }
   if(!Array.isArray(r.productList))return;
