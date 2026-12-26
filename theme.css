@@ -336,3 +336,16 @@ body{background:#F7F3E8}
   .dash-grid,.dash-grid.plans{grid-template-columns:1fr}
   .dash-main .btn-row .btn{flex:1 1 100%}
 }
+/* Browser-check fixes 2026-12-26: nav never hides links, anchors clear sticky header, blog header matches site */
+html{scroll-padding-top:96px}
+section[id],article[id]{scroll-margin-top:96px}
+.header-inner{flex-wrap:wrap;padding:6px 0}
+.site-nav{flex-wrap:wrap;overflow:visible;justify-content:flex-end}
+.navbar{position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:10}
+.navbar .container{max-width:1080px;margin:0 auto;padding:6px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-height:64px}
+.navbar .brand-name{text-decoration:none;color:var(--ink)}
+.navbar nav{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.navbar nav a{display:flex;align-items:center;min-height:48px;padding:0 12px;white-space:nowrap;text-decoration:none;color:var(--ink);font-weight:600;font-size:.95rem;border-radius:8px}
+.navbar nav a:hover{background:var(--orange-soft)}
+.navbar nav a.cta{background:#061633;color:#fff;padding:0 18px;border-radius:999px;min-height:44px}
+@media(max-width:640px){.site-nav,.navbar nav{margin-left:0;justify-content:flex-start}.site-nav a,.navbar nav a{padding:0 8px;font-size:.9rem;min-height:44px}}

@@ -1,7 +1,7 @@
 (function () {
   if (window.__msrSupportChat) return;
   window.__msrSupportChat = true;
-  var email = "sultanramzanrana@muse.ai";
+  var email = "ceo@msr4096.com";
   var style = document.createElement("style");
   style.textContent = `
     body{padding-bottom:110px!important}.msr-support{width:auto!important;max-width:calc(100vw - 24px);position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-family:Arial,Helvetica,sans-serif}
