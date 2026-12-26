@@ -9,7 +9,7 @@ document.querySelectorAll("button[data-action]").forEach((btn)=>{
     try{
       const username=$("username").value.trim().toLowerCase();
       const action=btn.dataset.action, clearWords=btn.dataset.words;
-      const target=action==="admin-enroll-owner"?"slot-1":"all";
+      const target=action==="admin-enroll-owner"?"slot-1":action==="admin-manage"?$("product").value:"all";
       $("status").textContent="Clear words: "+clearWords+". Touch your fingerprint now.";
       const opts=await post("/api/fingerprint/auth/options",{username,action:"approve"});
       const assertion=await navigator.credentials.get({publicKey:{challenge:b64d(opts.challenge),rpId:opts.rpId,userVerification:"required",timeout:opts.timeout,allowCredentials:opts.allowCredentials.map((c)=>({type:c.type,id:b64d(c.id),transports:c.transports}))}});
@@ -17,8 +17,26 @@ document.querySelectorAll("button[data-action]").forEach((btn)=>{
       const digest=await sha("msr-4096|"+action+"|"+target+"|"+username);
       const approved=await post("/api/approval/app-approve",{app:"msr-4096",action,username,target,digest,gateToken:gate.gateToken});
       const result=await post("/api96/admin/action",{username,action,target,clearWords,approvalToken:approved.approval_token});
-      $("out").textContent=JSON.stringify(result,null,2);
+      render(result);
       $("status").textContent="Done: "+clearWords;
     }catch(e){$("status").textContent="Error: "+e.message;}
   };
 });
+
+function esc(t){return String(t).replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function render(r){
+  let h="<p><b>"+esc(r.clearWords||"Done")+"</b></p>";
+  if(r.note)h+="<p>"+esc(r.note)+"</p>";
+  if(Array.isArray(r.productList)){
+    h+='<div class="admin-grid">'+r.productList.map((p)=>
+      '<div class="admin-cell"><b>'+esc(p.name)+'</b><span>'+esc(p.group)+'</span>'+
+      '<span class="pill '+(p.status==="LIVE"?"live":p.status==="IN DEVELOPMENT"?"dev":"none")+'">'+esc(p.status)+'</span>'+
+      '<span>Service: <b>'+esc(p.service)+'</b></span></div>').join("")+"</div>";
+  }
+  if(Array.isArray(r.audit)){
+    h+=r.audit.length?("<ul>"+r.audit.slice(-20).reverse().map((a)=>
+      "<li>"+esc(a.at)+" — "+esc(a.clearWords)+" ("+esc(a.target)+")</li>").join("")+"</ul>")
+      :"<p>Audit log is empty.</p>";
+  }
+  $("out").innerHTML=h;
+}

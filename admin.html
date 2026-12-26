@@ -26,15 +26,29 @@ Admin can never read customer data and can never bypass recovery alone.</p>
 <div class="methods"><button data-action="admin-audit" data-words="See the admin audit log">Approve with fingerprint</button></div></section>
 
 <section class="auth-box"><h2><span class="step">03</span> Manage</h2>
-<p>Manage products, plans and service switches</p>
+<p>Manage products, plans and service switches — all 19 products</p>
+<label>Product<select id="product">
+<option value="all">All 19 — show switches</option>
+<option value="noor-agent">96 Noor Agent</option><option value="firststep">96 FirstStep</option>
+<option value="ai-teacher">96 AI Teacher</option><option value="urdu-voice">96 Urdu Voice</option>
+<option value="clone-voice">96 Clone Voice</option><option value="msr-4096">96 MSR 4096</option>
+<option value="security">96 Security</option><option value="photo-vault">96 Photo Vault</option>
+<option value="digital-vault">96 Digital Vault</option><option value="distribution">96 Distribution</option>
+<option value="vpn">96 VPN</option><option value="simple">96 Simple</option>
+<option value="meeting-notes">96 Meeting Notes</option><option value="floating-meter">96 Floating Meter</option>
+<option value="dropoo">96 Dropoo</option><option value="ott">96 OTT</option>
+<option value="crosspost">96 CrossPost</option><option value="aman-majlis">96 Aman Majlis</option>
+<option value="radio">96 Radio</option></select></label>
+<p class="small">Pick one product and approve to switch its service on or off. Every switch is written in the audit log.</p>
 <div class="methods"><button data-action="admin-manage" data-words="Manage products, plans and service switches">Approve with fingerprint</button></div></section>
 
 <section class="auth-box"><h2><span class="step">04</span> My custodian slot</h2>
 <p>Enroll Sultan as custodian slot 1 with one fingerprint, nothing else</p>
 <p class="small">No passphrase. No new account. Nothing else to fill.</p>
+<p class="small">Custodian slots: 1 Sultan &middot; 2 Distribution &middot; 3 empty — later, when you tell us.</p>
 <div class="methods"><button data-action="admin-enroll-owner" data-words="Enroll Sultan as custodian slot 1 with one fingerprint, nothing else">Enroll me — one fingerprint</button></div></section>
 
-<section class="auth-box"><h2>Result</h2><p id="out" aria-live="polite">Nothing yet.</p></section>
+<section class="auth-box"><h2>Result</h2><div id="out" aria-live="polite">Nothing yet.</div></section>
 </main>
 <footer class="site-footer"><div class="wrap">
 <p class="foot-brand">MSR 4096</p>
