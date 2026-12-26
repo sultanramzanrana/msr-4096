@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin — MSR 4096</title>
+<link rel="stylesheet" href="theme.css"></head><body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="brand" href="index.html"><span class="stamp-mini" aria-hidden="true">96</span>
+<span class="brand-name">MSR 4096<span class="brand-sub">Admin — Sultan only</span></span></a>
+<nav class="site-nav" aria-label="Main"><a href="index.html">Home</a><a href="projects.html">Projects</a><a href="signin.html">Sign in</a></nav></div></header>
+<main class="auth-main">
+<section class="auth-box"><p class="kicker">Admin access</p>
+<h1>Sultan only.</h1>
+<p>Every action needs your fresh fingerprint, in clear words, and is written in the audit log.
+Admin can never read customer data and can never bypass recovery alone.</p>
+<label>Username<input id="username" value="sultanramzan" autocomplete="username"></label>
+<p id="status" aria-live="polite"></p></section>
+
+<section class="auth-box"><h2><span class="step">01</span> Service status</h2>
+<p>See service status for all 19 products</p>
+<div class="methods"><button data-action="admin-status" data-words="See service status for all 19 products">Approve with fingerprint</button></div></section>
+
+<section class="auth-box"><h2><span class="step">02</span> Audit log</h2>
+<p>See the admin audit log</p>
+<div class="methods"><button data-action="admin-audit" data-words="See the admin audit log">Approve with fingerprint</button></div></section>
+
+<section class="auth-box"><h2><span class="step">03</span> Manage</h2>
+<p>Manage products, plans and service switches</p>
+<div class="methods"><button data-action="admin-manage" data-words="Manage products, plans and service switches">Approve with fingerprint</button></div></section>
+
+<section class="auth-box"><h2><span class="step">04</span> My custodian slot</h2>
+<p>Enroll Sultan as custodian slot 1 with one fingerprint, nothing else</p>
+<p class="small">No passphrase. No new account. Nothing else to fill.</p>
+<div class="methods"><button data-action="admin-enroll-owner" data-words="Enroll Sultan as custodian slot 1 with one fingerprint, nothing else">Enroll me — one fingerprint</button></div></section>
+
+<section class="auth-box"><h2>Result</h2><p id="out" aria-live="polite">Nothing yet.</p></section>
+</main>
+<footer class="site-footer"><div class="wrap">
+<p class="foot-brand">MSR 4096</p>
+<nav aria-label="Footer"><a href="index.html">Home</a><a href="projects.html">Projects</a><a href="support.html">Support</a><a href="signin.html">Sign in</a></nav>
+<p class="foot-note">No system is perfect. We say clearly what is live and what is still in development.</p>
+</div></footer>
+<script>
+"use strict";
+const $=(id)=>document.getElementById(id);
+const b64d=(t)=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((t.length+3)%4)),(c)=>c.charCodeAt(0));
+const b64e=(b)=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"request failed");return d;}
+async function sha(text){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));return [...new Uint8Array(d)].map((b)=>b.toString(16).padStart(2,"0")).join("");}
+document.querySelectorAll("button[data-action]").forEach((btn)=>{
+  btn.onclick=async()=>{
+    try{
+      const username=$("username").value.trim().toLowerCase();
+      const action=btn.dataset.action, clearWords=btn.dataset.words;
+      const target=action==="admin-enroll-owner"?"slot-1":"all";
+      $("status").textContent="Clear words: "+clearWords+". Touch your fingerprint now.";
+      const opts=await post("/api/fingerprint/auth/options",{username,action:"approve"});
+      const assertion=await navigator.credentials.get({publicKey:{challenge:b64d(opts.challenge),rpId:opts.rpId,userVerification:"required",timeout:opts.timeout,allowCredentials:opts.allowCredentials.map((c)=>({type:c.type,id:b64d(c.id),transports:c.transports}))}});
+      const gate=await post("/api/fingerprint/auth/verify",{username,action:"approve",credentialIdB64:b64e(assertion.rawId),authenticatorDataB64:b64e(assertion.response.authenticatorData),clientDataJSONB64:b64e(assertion.response.clientDataJSON),signatureB64:b64e(assertion.response.signature)});
+      const digest=await sha("msr-4096|"+action+"|"+target+"|"+username);
+      const approved=await post("/api/approval/app-approve",{app:"msr-4096",action,username,target,digest,gateToken:gate.gateToken});
+      const result=await post("/api96/admin/action",{username,action,target,clearWords,approvalToken:approved.approval_token});
+      $("out").textContent=JSON.stringify(result,null,2);
+      $("status").textContent="Done: "+clearWords;
+    }catch(e){$("status").textContent="Error: "+e.message;}
+  };
+});
+</script>
+</body></html>
