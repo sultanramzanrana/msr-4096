@@ -46,6 +46,46 @@ buttons.forEach((btn)=>{
   };
 });
 
+
+const oneBtn=$("oneBtn");
+if(oneBtn)oneBtn.onclick=async()=>{
+  if(running)return; setBusy(true); oneBtn.disabled=true;
+  try{
+    const username=$("username").value.trim().toLowerCase().replace(/\s+/g,"");
+    if(!window.PublicKeyCredential||!navigator.credentials)
+      throw Object.assign(new Error("not supported"),{name:"NotSupportedError"});
+    $("status").textContent="Touch your fingerprint now.";
+    const opts=await post("/api/fingerprint/auth/options",{username,action:"approve"});
+    const assertion=await navigator.credentials.get({publicKey:{challenge:b64d(opts.challenge),rpId:opts.rpId,userVerification:"required",timeout:opts.timeout,allowCredentials:opts.allowCredentials.map((c)=>({type:c.type,id:b64d(c.id),transports:c.transports}))}});
+    if(!assertion)throw Object.assign(new Error("cancelled"),{name:"NotAllowedError"});
+    $("status").textContent="Fingerprint accepted. Opening dashboard...";
+    let result;
+    try{
+      result=await post("/api96/admin/one",{username,credentialIdB64:b64e(assertion.rawId),authenticatorDataB64:b64e(assertion.response.authenticatorData),clientDataJSONB64:b64e(assertion.response.clientDataJSON),signatureB64:b64e(assertion.response.signature)});
+    }catch(e){
+      if(!/synced passkey/i.test(e.message))throw e;
+      // One tap continues: prove the synced fingerprint once, replace
+      // it with a device-bound fingerprint, then sign in. No new tap
+      // instructions, just touch each fingerprint prompt.
+      $("status").textContent="This fingerprint is synced by Google. Touch it once more to move it onto this phone only.";
+      const eo=await post("/api/fingerprint/auth/options",{username,action:"enroll"});
+      const ea=await navigator.credentials.get({publicKey:{challenge:b64d(eo.challenge),rpId:eo.rpId,userVerification:"required",timeout:eo.timeout,allowCredentials:eo.allowCredentials.map((c)=>({type:c.type,id:b64d(c.id),transports:c.transports}))}});
+      const proof=await post("/api/fingerprint/auth/verify",{username,action:"enroll",credentialIdB64:b64e(ea.rawId),authenticatorDataB64:b64e(ea.response.authenticatorData),clientDataJSONB64:b64e(ea.response.clientDataJSON),signatureB64:b64e(ea.response.signature)});
+      $("status").textContent="Now touch your fingerprint to save it on this phone only.";
+      const ro=await post("/api/fingerprint/register/options",{username,action:"enroll",deviceBoundOnly:true,gateToken:proof.gateToken});
+      const cred=await navigator.credentials.create({publicKey:{challenge:b64d(ro.challenge),rp:ro.rp,user:{id:b64d(ro.user.id),name:ro.user.name,displayName:ro.user.displayName},pubKeyCredParams:ro.pubKeyCredParams,authenticatorSelection:ro.authenticatorSelection,attestation:ro.attestation,timeout:ro.timeout,excludeCredentials:(ro.excludeCredentials||[]).map((c)=>({type:c.type,id:b64d(c.id),transports:c.transports}))}});
+      await post("/api/fingerprint/register/verify",{username,action:"enroll",gateToken:proof.gateToken,attestationObjectB64:b64e(cred.response.attestationObject),clientDataJSONB64:b64e(cred.response.clientDataJSON)});
+      $("status").textContent="Saved on this phone. Touch your fingerprint to sign in.";
+      const o2=await post("/api/fingerprint/auth/options",{username,action:"approve"});
+      const a2=await navigator.credentials.get({publicKey:{challenge:b64d(o2.challenge),rpId:o2.rpId,userVerification:"required",timeout:o2.timeout,allowCredentials:o2.allowCredentials.map((c)=>({type:c.type,id:b64d(c.id),transports:c.transports}))}});
+      result=await post("/api96/admin/one",{username,credentialIdB64:b64e(a2.rawId),authenticatorDataB64:b64e(a2.response.authenticatorData),clientDataJSONB64:b64e(a2.response.clientDataJSON),signatureB64:b64e(a2.response.signature)});
+    }
+    render(result);
+    $("status").textContent="Done. You are signed in.";
+  }catch(e){$("status").textContent=plainError(e);}
+  finally{setBusy(false); oneBtn.disabled=false;}
+};
+
 function esc(t){return String(t).replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function render(r){
   let h="<p><b>"+esc(r.clearWords||"Done")+"</b></p>";
