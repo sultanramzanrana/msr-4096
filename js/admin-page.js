@@ -2,7 +2,7 @@
 const $=(id)=>document.getElementById(id);
 const b64d=(t)=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((t.length+3)%4)),(c)=>c.charCodeAt(0));
 const b64e=(b)=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"request failed");return d;}
+async function post(path,body){const r=await fetch(path,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"request failed");return d;}
 async function sha(text){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));return [...new Uint8Array(d)].map((b)=>b.toString(16).padStart(2,"0")).join("");}
 const buttons=[...document.querySelectorAll("button[data-action]")];
 let running=false;
@@ -22,14 +22,14 @@ function plainError(e){
 if(!window.PublicKeyCredential||!navigator.credentials){
   $("status").textContent="Fingerprint login does not work inside this app browser. Open msr4096.com/admin in Chrome on this phone.";
 }
-buttons.forEach((btn)=>{
+function attachAction(btn){
   btn.onclick=async()=>{
     if(running)return; // one tap only: a second tap used to kill the first prompt
     setBusy(true);
     try{
       const username=$("username").value.trim().toLowerCase().replace(/\s+/g,"");
       const action=btn.dataset.action, clearWords=btn.dataset.words;
-      const target=action==="admin-enroll-owner"?"slot-1":action==="admin-manage"?$("product").value:"all";
+      const target=btn.dataset.target||(action==="admin-enroll-owner"?"slot-1":action==="admin-manage"?$("product").value:"all");
       if(!window.PublicKeyCredential||!navigator.credentials)
         throw Object.assign(new Error("not supported"),{name:"NotSupportedError"});
       $("status").textContent="Clear words: "+clearWords+". Touch your fingerprint now.";
@@ -47,7 +47,8 @@ buttons.forEach((btn)=>{
     }catch(e){$("status").textContent=plainError(e);}
     finally{setBusy(false);}
   };
-});
+}
+buttons.forEach(attachAction);
 
 
 const oneBtn=$("oneBtn");
@@ -100,10 +101,14 @@ function render(r){
   if(r.accountLinked)h+='<p><b>Account linked: '+esc(r.account||"sultanramzan")+'</b></p><p><a href="/signin?mode=return&u=sultanramzan">Now sign in with Return login</a></p>';
   else if(r.accountLinked===false)h+="<p><b>Account not linked yet:</b> "+esc(r.error||"tap Link my account once")+"</p>";
   if(Array.isArray(r.productList)){
+    const live=r.productList.filter((p)=>p.status==="LIVE").length;
+    const on=r.productList.filter((p)=>p.service!=="off").length;
+    h+='<p><b>Sultan authority:</b> '+r.productList.length+' products &middot; '+live+' live &middot; service on '+on+'/'+r.productList.length+'. Every switch needs your fresh fingerprint.</p>';
     h+='<div class="admin-grid">'+r.productList.map((p)=>
       '<div class="admin-cell"><b>'+esc(p.name)+'</b><span>'+esc(p.group)+'</span>'+
       '<span class="pill '+(p.status==="LIVE"?"live":p.status==="IN DEVELOPMENT"?"dev":"none")+'">'+esc(p.status)+'</span>'+
-      '<span>Service: <b>'+esc(p.service)+'</b></span></div>').join("")+"</div>";
+      '<span>Service: <b>'+(p.service==="off"?"OFF":"ON")+'</b></span>'+
+      '<button type="button" data-action="admin-manage" data-target="'+esc(p.slug)+'" data-words="Manage products, plans and service switches">'+(p.service==="off"?"Turn ON":"Turn OFF")+' — fingerprint</button></div>').join("")+"</div>";
   }
   if(Array.isArray(r.audit)){
     h+=r.audit.length?("<ul>"+r.audit.slice(-20).reverse().map((a)=>
@@ -111,4 +116,25 @@ function render(r){
       :"<p>Audit log is empty.</p>";
   }
   $("out").innerHTML=h;
+  $("out").querySelectorAll("button[data-action]").forEach(attachAction);
 }
+
+// Session persistence: refresh keeps Sultan signed in (HttpOnly cookie,
+// 4 hours, read-only dashboard). Actions still need fresh fingerprint.
+(async()=>{
+  try{
+    const r=await fetch("/api96/admin/session",{credentials:"same-origin"});
+    if(!r.ok)return;
+    const result=await r.json();
+    render(result);
+    if($("dashboard"))$("dashboard").classList.remove("hidden");
+    $("status").textContent="Signed in. Dashboard is open below. Refresh will not log you out.";
+  }catch(e){/* stay on sign-in */}
+})();
+const signOutBtn=$("signOutBtn");
+if(signOutBtn)signOutBtn.onclick=async()=>{
+  try{await post("/api96/admin/signout",{});}catch(e){}
+  if($("dashboard"))$("dashboard").classList.add("hidden");
+  $("out").innerHTML="Nothing yet.";
+  $("status").textContent="Signed out.";
+};
