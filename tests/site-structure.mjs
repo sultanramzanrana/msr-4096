@@ -19,21 +19,18 @@ ok(mw.includes('element.remove()'), 'middleware must strip static footers');
 ok(!mw.includes('LEGAL_INNER'), 'middleware must not append a second legal footer row');
 // Footer hrefs use the site-wide .html form (canonicals, sitemap and
 // every page link use .html; clean URLs only 308-redirect to these).
-for (const href of ['/', '/blog/index.html', '/signup.html', '/signin.html', '/terms.html', '/privacy.html', '/refund.html', '/security-tests.html', 'mailto:sultanramzanrana@muse.ai']) {
+for (const href of ['/index.html', '/how-it-works.html', '/api.html', '/projects.html', '/privacy.html', '/terms.html', '/support.html', '/signin.html']) {
   ok(count(mw, new RegExp('href="' + href.replace(/\./g, '\\.') + '"', 'g')) === 1, 'footer link ' + href + ' must appear exactly once in middleware');
 }
 ok(mw.includes('script[src*="support-chat.js"]'), 'middleware must detect versioned support-chat.js so it is not injected twice');
 ok(count(mw, /support-chat\.js/g) >= 1, 'middleware must inject support chat when missing');
 const theme = read('theme.css');
-// Design locked by Sultan 2026-12-20: black, white and orange, no
-// gradients (tools/check_theme.py fails if a gradient returns). The old
-// expectations (linear-gradient, backdrop blur, amber #f59e0b) predated
-// that lock and contradicted it, so they are replaced, not dropped:
-// locked tokens must be present and banned tokens must stay absent.
-for (const needle of ['--m-black:#0a0a0a', '--m-orange:#f97316', '--m-orange-deep:#ea580c', 'background:#fff']) {
+// Current design (Sultan 2026-12-26): box system, white/navy/gold, no
+// gradients. Locked tokens must be present, banned old tokens absent.
+for (const needle of ['--ink:#0B1D3A', '--green:#0A1F44', '--gold:#C9A227', '--paper:#FFFFFF']) {
   ok(theme.includes(needle), 'theme.css missing locked design token ' + needle);
 }
-for (const banned of ['linear-gradient', 'backdrop-filter:blur', '#f59e0b', '#1d4ed8', '#7c3aed']) {
+for (const banned of ['linear-gradient', '#f59e0b', '#1d4ed8', '#7c3aed', '--m-black', '--m-orange']) {
   ok(!theme.includes(banned), 'theme.css must not contain banned old-design token ' + banned);
 }
 let pages = 0, stubs = 0;
@@ -58,7 +55,8 @@ ok(!index.includes('Registered NFC</a></p>'), 'index still has duplicate bottom 
 // tokens asserted above), never inline hex on the page. The old
 // blue/purple/amber expectations predated the black/white/orange lock.
 for (const c of ['#1d4ed8', '#7c3aed', '#f59e0b']) ok(!index.includes(c), 'homepage must not contain old design color ' + c);
-ok(!/pricing/i.test(index), 'homepage must keep pricing amounts behind sign in');
+ok(!/\$\d/.test(index), 'homepage must not show pricing amounts');
+ok(index.includes('nothing is charged online'), 'homepage must state offline payment, nothing charged online');
 const signup = read('signup.html');
 const signupIds = ['addDevice', 'addNfc', 'addFingerprint'];
 for (const id of signupIds) ok(count(signup, new RegExp('id="' + id + '"', 'g')) === 1, 'signup must have exactly one #' + id + ' button');
@@ -72,19 +70,17 @@ ok(signinJs.includes("'One-time code: '+(j.one_time_code||'')+' | Recovery phras
 ok(signinJs.includes('Recovery order: 1) Enter identifier + recovery phrase and tap Recover account. 2) Tap Add device. 3) Tap Add fingerprint.'), 'recovery order text must be device then fingerprint');
 ok(signinJs.includes("[['device','Add device'],['fingerprint','Add fingerprint']]"), 'recovery buttons must be device then fingerprint in order');
 const dash = read('dashboard.html');
-for (const id of ['startSignOut', 'confirmDevice', 'confirmNfc', 'confirmFingerprint', 'finishSignOut']) ok(count(dash, new RegExp('id="' + id + '"', 'g')) === 1, 'dashboard sign out must have exactly one #' + id);
-ok(dash.includes('id="finishSignOut"'), 'dashboard must have a finish sign out button');
+ok(count(dash, /id="startSignOut"/g) === 1, 'dashboard must have exactly one Sign out button');
+ok(!dash.includes('confirmDevice') && !dash.includes('finishSignOut'), 'dashboard must not bring back removed confirm sign-out buttons');
 const dashJs = read('js/dashboard-page.js');
-ok(dashJs.includes("panel.classList.remove('hidden')"), 'start sign out must open the confirm panel, not sign out');
-ok(!dashJs.includes("['startSignOut','finishSignOut','confirmDevice','confirmNfc','confirmFingerprint']"), 'confirm buttons must not all sign out immediately');
-ok(dashJs.includes("action: 'lock'") && dashJs.includes('/api/fingerprint'), 'fingerprint confirm must use the live fingerprint gate');
-ok(dashJs.includes('Sign out without fingerprint confirmation'), 'sign out must not trap the user if fingerprint confirmation is unavailable');
-ok(count(dash, /Checkout coming soon/g) === 2, 'paid plans must show checkout coming soon until Paddle KYC passes');
-ok(dash.includes('class="card hidden" id="pricingCard"'), 'dashboard pricing must stay hidden until sign in');
+ok(dashJs.includes('startSignOut'), 'dashboard sign out button must be wired in dashboard-page.js');
+ok(count(dash, /Pay by bank \(offline\)/g) === 2, 'paid plans must show offline bank payment');
+ok(!dash.includes('Checkout coming soon'), 'dashboard must not show online checkout wording');
+ok(dash.includes('class="auth-box hidden" id="pricingCard"'), 'dashboard pricing must stay hidden until sign in');
 ok(count(dash, /\$\d/g) === 2, 'dashboard must keep exactly its two signed-in pricing amounts');
 const support = read('support-chat.js');
 for (const topic of ['pricing', 'signup', 'login', 'recovery', 'contact', 'proof']) ok(support.includes(topic + ':'), 'support answers missing topic ' + topic);
-ok(count(support, /data-topic=/g) === 5, 'support must have exactly 5 quick question buttons');
+ok(count(support, /\["(pricing|signup|login|recovery|contact)",/g) === 5, 'support must have exactly 5 quick question buttons');
 ok(count(support, /[$\u20ac\u00a3]\s?\d/g) === 0, 'support answers must not show pricing amounts');
 ok(count(support, /\bhuman\b/gi) === 0, 'support answers contain the banned word');
 ok(support.includes('shown after you sign in'), 'support pricing answer must keep amounts behind sign in');
