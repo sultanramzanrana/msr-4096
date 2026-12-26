@@ -1,10 +1,9 @@
-/* MSR 4096 — Ledger identity (DeepSeek advice): warm paper, deep green,
-   burnt orange accent. One theme, one navbar, one footer. Phone-first. */
+/* MSR 4096 — Ledger identity (DeepSeek advice): clean premium white, navy, gold. One theme, one navbar, one footer. Phone-first. */
 *{box-sizing:border-box}
 :root{
-  --paper:#FAF9F5; --card:#FFFFFF; --ink:#1C2420; --muted:#5C665F;
-  --green:#1F5F4A; --green-deep:#164636; --orange:#C05621; --orange-soft:#F7E8DE;
-  --line:#E3DED2; --radius:10px;
+  --paper:#FFFFFF; --card:#FFFFFF; --ink:#0A1F44; --muted:#44506B;
+  --green:#0A1F44; --green-deep:#061633; --orange:#9A6B00; --orange-soft:#F7EFD2;
+  --line:#D9DEE8; --radius:10px;
   --serif:"Fraunces",Georgia,"Times New Roman",serif;
   --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
@@ -112,13 +111,13 @@ a.card:hover{border-color:var(--green);box-shadow:0 8px 24px rgba(31,95,74,.12)}
 .faq details p{color:var(--muted);padding:0 4px 18px;margin:0;max-width:46em}
 
 /* Footer — compact, identical on every page */
-.site-footer{background:var(--green-deep);color:#EAF2EE;padding:16px 0 14px;font-size:.9rem}
+.site-footer{background:var(--green-deep);color:#FFFFFF;padding:16px 0 14px;font-size:.9rem}
 .foot-brand{font-family:var(--serif);font-size:1rem;font-weight:700;margin:0 0 6px}
 .site-footer nav{display:flex;flex-wrap:wrap;gap:2px 4px;margin-bottom:8px}
 .site-footer nav a{display:inline-flex;align-items:center;min-height:36px;padding:0 8px;
-  color:#EAF2EE;text-decoration:none;font-weight:600;border-radius:6px}
+  color:#FFFFFF;text-decoration:none;font-weight:600;border-radius:6px}
 .site-footer nav a:hover{background:rgba(255,255,255,.12)}
-.foot-note{color:#B9CFC4;font-size:.82rem;margin:0}
+.foot-note{color:#C9D2E8;font-size:.82rem;margin:0}
 
 /* Phone-first, wider screens get columns */
 @media (min-width:700px){
