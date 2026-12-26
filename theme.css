@@ -206,3 +206,21 @@ a.card:hover{border-color:var(--green);border-top-color:var(--gold);box-shadow:0
 .admin-cell{background:var(--box-soft);border:1px solid var(--line);border-top:3px solid var(--gold);
   border-radius:10px;padding:12px;display:grid;gap:5px;font-size:.9rem;color:var(--muted)}
 .admin-cell b{color:var(--ink)}
+
+/* Auth phone overflow fix 2026-12-26 */
+html,body{max-width:100%;overflow-x:hidden}
+.auth-main,.auth-box{min-width:0}
+.auth-box h1,.auth-box h2,.auth-box p,.auth-box label{overflow-wrap:break-word}
+.auth-box button{white-space:normal;overflow-wrap:break-word;max-width:100%}
+.auth-box input{max-width:100%}
+.auth-box #recover{width:100%;margin-top:10px}
+.auth-box #showRecovery{display:inline-flex;align-items:center;min-height:48px;font-weight:700}
+.auth-help{margin-top:12px;background:var(--orange-soft);border:1px solid var(--gold);border-radius:10px;padding:14px}
+.auth-help a{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;padding:12px 16px;background:var(--green);color:#fff;font-weight:700;text-decoration:none;border-radius:10px;text-align:center}
+@media (max-width:640px){
+  .auth-box h1{font-size:1.85rem}
+  .auth-box h2{font-size:1.2rem}
+  .header-inner{gap:8px}
+  .brand-name{font-size:1rem}
+  .site-nav a{padding:0 8px;font-size:.9rem}
+}
