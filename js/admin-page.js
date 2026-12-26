@@ -124,3 +124,12 @@ if(signOutBtn)signOutBtn.onclick=async()=>{
   $("cards").innerHTML="";$("summary").textContent="";
   $("status").textContent="Signed out.";
 };
+
+// Dashboard search: calm density, find one card fast (phone-first).
+const cardSearch=$("cardSearch");
+if(cardSearch)cardSearch.addEventListener("input",()=>{
+  const q=cardSearch.value.trim().toLowerCase();
+  document.querySelectorAll("#cards .admin-cell").forEach((c)=>{
+    c.style.display=!q||c.textContent.toLowerCase().includes(q)?"":"none";
+  });
+});
