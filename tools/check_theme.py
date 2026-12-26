@@ -8,8 +8,8 @@ Run: python3 tools/check_theme.py [site-root]
 """
 import pathlib, re, sys
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).parent.parent
-REDIRECTS = {"human/device.html", "human/fingerprint.html", "human/nfc.html",
-             "blog/quantum-resistant-human-encryption.html"}
+# Redirect stubs are detected by their meta-refresh, so new stubs are
+# covered automatically instead of needing a hand-kept list.
 errors = []
 # Google site-verification files are bare tokens, not pages: no theme,
 # navbar or footer is expected in them.
@@ -21,12 +21,17 @@ for path in pages:
         (len(re.findall(r"<style", s)), "style block"),
         (s.lower().count("gradient"), "gradient"),
         (abs(len(re.findall(r'<link[^>]*href="[^"]*(?<!giscus-)theme\.css', s)) - 1), "theme.css link count != 1"),
-        (abs(len(re.findall(r'<footer class="site-footer">', s)) - 1), "footer count != 1"),
+        # Static footer at most one: functions/_middleware.js strips it
+        # and injects exactly one shared footer live (admin.html relies
+        # on that injection and has no static footer).
+        (max(0, len(re.findall(r"<footer", s)) - 1), "footer count > 1"),
         (len(re.findall(r"<footer(?![^>]*site-footer)", s)), "non-shared footer"),
         (s.count("brand-box") + s.count("header-box"), "old header box"),
     ]
-    if rel not in REDIRECTS:
-        checks.append((abs(s.count('class="navbar"') - 1), "navbar count != 1"))
+    if 'http-equiv="refresh"' not in s:
+        # Current design: main pages use <header class="site-header">,
+        # blog pages use <header class="navbar">. Exactly one header.
+        checks.append((abs(len(re.findall(r"<header", s)) - 1), "header count != 1"))
     for n, label in checks:
         if n:
             errors.append(f"{rel}: {label} x{n}")
