@@ -87,7 +87,8 @@ if(oneBtn)oneBtn.onclick=async()=>{
       result=await post("/api96/admin/one",{username,credentialIdB64:b64e(assertion.rawId),authenticatorDataB64:b64e(assertion.response.authenticatorData),clientDataJSONB64:b64e(assertion.response.clientDataJSON),signatureB64:b64e(assertion.response.signature)});
     }
     render(result);
-    $("status").textContent="Done. You are signed in.";
+    if($("dashboard"))$("dashboard").classList.remove("hidden");
+    $("status").textContent="Done. You are signed in. Dashboard is open below.";
   }catch(e){$("status").textContent=plainError(e);}
   finally{setBusy(false); oneBtn.disabled=false;}
 };

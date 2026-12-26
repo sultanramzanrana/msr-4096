@@ -19,7 +19,8 @@ Admin can never read customer data and can never bypass recovery alone.</p>
 <div id="migrationBox" class="hidden"><label>One-time code<input id="migrationCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from Noor"></label><p class="small">Your fingerprint will be saved on this phone only. Google will not open.</p></div>
 <p id="status" aria-live="polite"></p>
 <div class="methods"><button id="oneBtn" type="button">Sign in with fingerprint</button></div>
-<p class="small">One button. One fingerprint. Dashboard and account link happen together.</p></section>
+<p class="small">One button. One fingerprint. Dashboard opens after that.</p></section>
+<div id="dashboard" class="hidden">
 
 <section class="auth-box"><h2><span class="step">01</span> Service status</h2>
 <p>See service status for all 19 products</p>
@@ -58,11 +59,12 @@ Admin can never read customer data and can never bypass recovery alone.</p>
 <div class="methods"><button data-action="admin-link-account" data-words="Link my admin enrollment to my sultanramzan account">Link my account — one fingerprint</button></div></section>
 
 <section class="auth-box"><h2>Result</h2><div id="out" aria-live="polite">Nothing yet.</div></section>
+</div>
 </main>
 <footer class="site-footer"><div class="wrap">
 <p class="foot-brand">MSR 4096</p>
 <nav aria-label="Footer"><a href="index.html">Home</a><a href="projects.html">Projects</a><a href="support.html">Support</a><a href="signin.html">Sign in</a></nav>
 <p class="foot-note">No system is perfect. We say clearly what is live and what is still in development.</p>
 </div></footer>
-<script src="js/admin-page.js?v=6" defer></script>
+<script src="js/admin-page.js?v=7" defer></script>
 </body></html>
