@@ -352,3 +352,8 @@ section[id],article[id]{scroll-margin-top:96px}
 
 /* anchor-offset-v2 2026-12-26: wrapped header is taller on small screens */
 @media(max-width:900px){html{scroll-padding-top:190px}section[id],article[id]{scroll-margin-top:190px}}
+
+/* online-check fix 2026-12-26: WCAG AA contrast for FREE label + 96 logo */
+.rows .price,.dash-main .plan .amount{color:#7A5200}
+.stamp-mini{color:#FFD766}
+.hero .stamp,.hero .stamp-ring{color:#FFD766;border-color:#FFD766}

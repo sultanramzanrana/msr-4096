@@ -5,7 +5,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Resource-Policy: same-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self), publickey-credentials-create=(self)
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self)
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Access-Control-Allow-Origin: https://msr-4096.pages.dev
 
@@ -14,17 +14,3 @@
   ! Cross-Origin-Resource-Policy
   Access-Control-Allow-Origin: *
   Cross-Origin-Resource-Policy: cross-origin
-
-
-
-
-
-
-
-
-
-
-
-
-
-
