@@ -14,12 +14,22 @@ const FOOTER =
 
 export async function onRequest(context) {
   const response = await context.next();
+  const path = new URL(context.request.url).pathname;
+  const isAdmin = path === "/admin" || path === "/admin.html" || path.startsWith("/admin/");
+  const finish = (res) => {
+    if (!isAdmin) return res;
+    const headers = new Headers(res.headers);
+    headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+    headers.set("Cache-Control", "private, no-store");
+    headers.set("Referrer-Policy", "no-referrer");
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  };
   try {
     const type = response.headers.get("content-type") || "";
-    if (!type.includes("text/html")) return response;
+    if (!type.includes("text/html")) return finish(response);
     let hasTheme = false;
     let hasSupport = false;
-    return new HTMLRewriter()
+    return finish(new HTMLRewriter()
       .on('link[href*="theme.css"]', { element() { hasTheme = true; } })
       .on('script[src*="support-chat.js"]', { element() { hasSupport = true; } })
       .on("footer", { element(element) { element.remove(); } })
@@ -34,12 +44,12 @@ export async function onRequest(context) {
         element(element) {
           element.onEndTag((end) => {
             end.before(FOOTER, { html: true });
-            if (!hasSupport) end.before('<script src="/support-chat.js" defer></script>', { html: true });
+            if (!hasSupport && !isAdmin) end.before('<script src="/support-chat.js" defer></script>', { html: true });
           });
         }
       })
-      .transform(response);
+      .transform(response));
   } catch (error) {
-    return response;
+    return finish(response);
   }
 }
