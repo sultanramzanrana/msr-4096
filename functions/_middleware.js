@@ -12,6 +12,19 @@ const FOOTER =
   '<p class="foot-note">No system is perfect. We say clearly what is live and what is still in development.</p>' +
   '</div></footer>';
 
+let themeCache = null;
+async function themeCss(context) {
+  if (themeCache) return themeCache;
+  try {
+    const url = new URL("/theme.css", context.request.url);
+    const res = context.env && context.env.ASSETS
+      ? await context.env.ASSETS.fetch(url)
+      : await fetch(url);
+    if (res.ok) themeCache = await res.text();
+  } catch (e) { /* fall back to external stylesheet link */ }
+  return themeCache;
+}
+
 export async function onRequest(context) {
   const response = await context.next();
   const path = new URL(context.request.url).pathname;
@@ -29,8 +42,18 @@ export async function onRequest(context) {
     if (!type.includes("text/html")) return finish(response);
     let hasTheme = false;
     let hasSupport = false;
-    return finish(new HTMLRewriter()
-      .on('link[href*="theme.css"]', { element() { hasTheme = true; } })
+    // Shorten critical chain: inline the single theme.css at serve time
+    // (source of truth stays /theme.css; one-theme rule intact), so
+    // first paint needs no second request.
+    const css = await themeCss(context);
+    const rewriter = new HTMLRewriter()
+      .on('link[href*="theme.css"]', { element(element) {
+          if (css && element.getAttribute("rel") === "stylesheet") {
+            hasTheme = true;
+            element.replace("<style>" + css + "</style>", { html: true });
+          } else if (css) { element.remove(); }
+          else { hasTheme = true; }
+        } })
       .on('script[src*="support-chat.js"]', { element() { hasSupport = true; } })
       .on("footer", { element(element) { element.remove(); } })
       .on("head", {
@@ -48,7 +71,8 @@ export async function onRequest(context) {
           });
         }
       })
-      .transform(response));
+      .transform(response);
+    return finish(rewriter);
   } catch (error) {
     return finish(response);
   }
