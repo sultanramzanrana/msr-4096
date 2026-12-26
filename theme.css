@@ -349,3 +349,6 @@ section[id],article[id]{scroll-margin-top:96px}
 .navbar nav a:hover{background:var(--orange-soft)}
 .navbar nav a.cta{background:#061633;color:#fff;padding:0 18px;border-radius:999px;min-height:44px}
 @media(max-width:640px){.site-nav,.navbar nav{margin-left:0;justify-content:flex-start}.site-nav a,.navbar nav a{padding:0 8px;font-size:.9rem;min-height:44px}}
+
+/* anchor-offset-v2 2026-12-26: wrapped header is taller on small screens */
+@media(max-width:900px){html{scroll-padding-top:190px}section[id],article[id]{scroll-margin-top:190px}}
