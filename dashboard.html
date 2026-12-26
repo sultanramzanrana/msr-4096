@@ -1,95 +1,94 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Customer Dashboard — MSR 4096</title>
-<meta name="description" content="Your MSR 4096 customer dashboard. See your account, referral code and pricing plans after sign in.">
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex,nofollow">
+<title>Your dashboard — MSR 4096</title>
+<meta name="description" content="Your MSR 4096 account, plan and referral link.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 fill=%27061633%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2748%27 font-family=%27Georgia%27 fill=%27C9A227%27 text-anchor=%27middle%27%3E96%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="theme.css?v=20261226i"></head><body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap header-inner">
+<a class="brand" href="index.html"><span class="stamp-mini" aria-hidden="true">96</span>
+<span class="brand-name">MSR 4096<span class="brand-sub">One login. Your data stays yours.</span></span></a>
+<nav class="site-nav" aria-label="Main"><a href="index.html">Home</a><a href="how-it-works.html">How it works</a><a href="api.html">96 Service</a><a href="projects.html">Projects</a><a href="support.html">Support</a><a href="signin.html">Sign in</a></nav></div></header>
+<main id="main" class="dash-main">
+<section class="auth-box dash-head">
+<p class="kicker">Your account</p>
+<h1>MSR 4096 Dashboard</h1>
+<p class="welcome" id="welcome">Your customer account.</p>
+<p class="status" id="dashStatus" aria-live="polite"></p>
+</section>
 
-<!-- dashboard: one script at end of body --><link rel="canonical" href="https://msr4096.com/dashboard.html"><meta property="og:title" content="MSR 4096 - 96 Security Ecosystem"><meta property="og:type" content="website"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 fill=%27black%27/%3E%3Ctext x=%2750%27 y=%2765%27 font-size=%2750%27 fill=%27orange%27 text-anchor=%27middle%27%3E96%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="theme.css?v=12"></head><!-- --><body><a class="skip-link" href="#main">Skip to content</a><header class="navbar"><div class="container"><a class="brand-name" href="index.html">MSR <span>4096</span></a><nav aria-label="Main"><a href="index.html">Home</a><a href="index.html#ecosystem">Ecosystem</a><a href="blog/index.html">Blogs</a><a href="signin.html">Login</a><a class="cta" href="signup.html">Sign up free</a></nav></div></header>
-<main id="main">
-  <h1>MSR 4096 Dashboard</h1>
-  <p class="welcome" id="welcome">Your customer account.</p><p class="status" id="dashStatus" aria-live="polite"></p>
+<section class="auth-box hidden" id="emptyState">
+<h2>Sign in to see your account</h2>
+<p>You are not signed in on this device. Sign in with your added device and fingerprint to see your account.</p>
+<div class="btn-row"><a class="btn" href="signin.html">Sign in</a>
+<a class="btn ghost" href="signup.html">Sign up free</a></div>
+</section>
 
-  <section class="card hidden" id="emptyState">
-    <h2>Sign in to see your account</h2>
-    <p>You are not signed in on this device. Sign in with your added device and fingerprint to see your account.</p>
-    <a class="button" href="signin.html">Sign in</a>
-    <p>New here? <a href="signup.html">Sign up free</a></p>
-  </section>
+<section class="auth-box hidden" id="accountCard" aria-labelledby="accountTitle">
+<h2 id="accountTitle">Customer account</h2>
+<div class="dash-grid">
+<div class="field"><span class="label">Name</span><span class="value" id="customerName">—</span></div>
+<div class="field"><span class="label">Username</span><span class="value" id="customerUsername">—</span></div>
+<div class="field"><span class="label">Email</span><span class="value" id="customerEmail">—</span></div>
+<div class="field"><span class="label">Phone</span><span class="value" id="customerPhone">—</span></div>
+<div class="field"><span class="label">Plan</span><span class="value" id="customerPlan">—</span></div>
+<div class="field"><span class="label">Signed up</span><span class="value" id="customerDate">—</span></div>
+<div class="field"><span class="label">Device</span><span class="value" id="customerDevice">—</span></div>
+<div class="field"><span class="label">Fingerprint</span><span class="value" id="customerFingerprint">—</span></div>
+</div>
+</section>
 
-  <section class="card hidden" id="lockedState">
-    <h2>Sign in to open your dashboard</h2>
-    <p id="lockedText">Confirm your added device and fingerprint to sign in.</p>
-    <a class="button" href="signin.html">Sign in with device and fingerprint</a>
-  </section>
+<section class="auth-box hidden" id="pricingCard" aria-labelledby="pricingTitle">
+<h2 id="pricingTitle">Plans</h2>
+<div class="dash-grid plans">
+<div class="field plan">
+<h3>Personal</h3>
+<p class="amount">FREE</p>
+<p>1 phone, 1 laptop, 1 tablet, 1 desktop</p>
+<button class="btn ghost" type="button" disabled>Your free plan</button>
+</div>
+<div class="field plan">
+<h3>Company</h3>
+<p class="amount">$499/month</p>
+<p>40,000 devices. Paid by bank, offline. No online transaction.</p>
+<a class="btn" href="support.html">Pay by bank (offline)</a>
+</div>
+<div class="field plan">
+<h3>Enterprise</h3>
+<p class="amount">From $4,999/month</p>
+<p>Unlimited devices. Paid by bank, offline. No online transaction.</p>
+<a class="btn" href="support.html">Pay by bank (offline)</a>
+</div>
+</div>
+</section>
 
-    <section class="card hidden" id="accountCard" aria-labelledby="accountTitle">
-      <h2 id="accountTitle">Customer account</h2>
-      <div class="grid">
-       
-        <div class="field"><span class="label">Name</span><span class="value" id="customerName">Not provided</span></div><div class="field"><span class="label">Email</span><span class="value" id="customerEmail">—</span></div><div class="field"><span class="label">Phone</span><span class="value" id="customerPhone">—</span></div><div class="field"><span class="label">Username</span><span class="value" id="customerUsername">—</span></div>
-        <div class="field"><span class="label">Plan</span><span class="value" id="customerPlan">—</span></div>
-        <div class="field"><span class="label">Signed up</span><span class="value" id="customerDate">—</span></div>
-        <div class="field"><span class="label">Device</span><span class="value" id="customerDevice">—</span></div>
-        <div class="field"><span class="label">Fingerprint</span><span class="value" id="customerFingerprint">—</span></div>
-      </div>
-    </section>
+<section class="auth-box hidden" id="referralCard" aria-labelledby="referralTitle">
+<h2 id="referralTitle">Refer friends, earn rewards</h2>
+<p>Personal use of MSR 4096 is <strong>free</strong>. Share your referral link: every friend who signs up with your code gives you credit. <strong>10 referrals = Company plan free for 1 month.</strong></p>
+<p class="label">Your referral code</p>
+<div class="secret" id="referralCode">—</div>
+<p class="label">Your referral link</p>
+<div class="secret u-wrap" id="referralLink">—</div>
+<div class="btn-row">
+<button class="btn" id="copyReferral" type="button">Copy referral link</button>
+<a class="btn ghost" id="shareReferral" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
+</div>
+<p class="status" id="referralStatus" aria-live="polite"></p>
+</section>
 
-    <!-- secrets are shown once at signup only, never on dashboard -->
-      <!-- -->
-      <!-- -->
-      <!-- -->
-      <!-- -->
-      <!-- -->
-    </section>
-
-    <!-- -->
-      <!-- -->
-      <!-- -->
-      <!-- -->
-      <!-- -->
-      <!-- -->
-    </section>
-
-    <section class="card hidden" id="pricingCard" aria-labelledby="pricingTitle">
-      <h2 id="pricingTitle">Pricing and selling plans</h2>
-      <div class="plans">
-        <div class="plan">
-          <strong>Personal</strong>
-          <div class="amount">FREE</div>
-          <p>1 phone, 1 laptop, 1 tablet, 1 desktop</p>
-          <button class="button" type="button" disabled>Free plan</button>
-        </div>
-        <div class="plan">
-          <strong>Company</strong>
-          <div class="amount">$499/month</div>
-          <p>40,000 devices</p>
-          <button class="button" type="button" disabled>Checkout coming soon</button>
-        </div>
-        <div class="plan">
-          <strong>Enterprise</strong>
-          <div class="amount">From $4,999/month</div>
-          <p>Unlimited devices</p>
-          <button class="button" type="button" disabled>Checkout coming soon</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="card hidden" id="referralCard" aria-labelledby="referralTitle"><h2 id="referralTitle">Refer friends, earn rewards</h2><p>Personal use of MSR 4096 is <strong>free</strong>. Share your referral link: every friend who signs up with your code gives you credit. <strong>10 referrals = Company plan free for 1 month.</strong></p><p class="label">Your referral code</p><div class="secret" id="referralCode">—</div><p class="label">Your referral link</p><div class="secret u-wrap" id="referralLink">—</div><div class="buttons"><button class="button" id="copyReferral" type="button">Copy referral link</button><a class="button secondary" id="shareReferral" href="#" target="_blank" rel="noopener">Share on WhatsApp</a></div><p class="status" id="referralStatus" aria-live="polite"></p></section><section class="card hidden" id="signOutCard" aria-labelledby="signOutTitle">
-      <h2 id="signOutTitle">Sign out</h2>
-      <p>Sign out with your added device and fingerprint. Your account, device and fingerprint stay added for your next sign in.</p>
-      <button class="button" id="startSignOut" type="button">Sign out</button>
-      <div id="signOutConfirm" class="hidden u-hidden-important"><p>Confirm both to sign out:</p><div class="buttons"><button class="button secondary" id="confirmDevice" type="button">Confirm device</button><button class="button secondary" id="confirmNfc" type="button">Confirm NFC card</button><button class="button secondary" id="confirmFingerprint" type="button">Confirm fingerprint</button><button class="button" id="finishSignOut" type="button" disabled>Confirm device + fingerprint first</button></div></div><p class="status" id="signOutStatus" aria-live="polite"></p>
-    </section>
-
-    
-  </div>
-
-  <p><a href="index.html">MSR 4096 home</a> · <a href="signup.html">Sign up</a> · <a href="signin.html">Sign in</a></p>
+<section class="auth-box hidden" id="signOutCard" aria-labelledby="signOutTitle">
+<h2 id="signOutTitle">Sign out</h2>
+<p>Your account, device and fingerprint stay added for your next sign in.</p>
+<button class="btn dash-signout" id="startSignOut" type="button">Sign out</button>
+<p class="status" id="signOutStatus" aria-live="polite"></p>
+</section>
 </main>
-
-<script src="js/dashboard-page.js?v=4"></script>
-<!-- --><!-- --><script src="support-chat.js?v=2" defer></script><!-- --><footer class="site-footer"><div class="footer-grid"><div><h3>MSR <span>4096</span></h3><p>96 Security Ecosystem: MSR 4096 master core, 96 Digital Vault and 96 Distribution. Fingerprint-verified security with honest limits.</p></div><div><h3>Product</h3><a href="index.html">Home</a><a href="signup.html">Sign up</a><a href="signin.html">Sign in</a><a href="security-tests.html">Security tests</a><a href="approve.html">Approve with fingerprint</a><a href="fingerprint.html">Add fingerprint</a></div><div><h3>Learn</h3><a href="blog/index.html">Blogs</a><a href="blog/96-security-ecosystem.html">96 Security Ecosystem</a><a href="blog/96-distribution-distributed-authentication-vault.html">96 Distribution</a></div><div><h3>Company</h3><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund.html">Refund</a><a href="mailto:sultanramzanrana@muse.ai">Support</a></div></div><p class="footer-bottom">© 2026 MSR 4096 · Sultan Ramzan. All rights reserved.</p></footer></body>
-</html>
+<script src="js/dashboard-page.js?v=5"></script>
+<footer class="site-footer"><div class="wrap">
+<p class="foot-brand">MSR 4096</p>
+<nav aria-label="Footer"><a href="index.html">Home</a><a href="how-it-works.html">How it works</a><a href="api.html">96 Service</a><a href="projects.html">Projects</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a><a href="signin.html">Sign in</a></nav>
+<p class="foot-note">No system is perfect. We say clearly what is live and what is still in development.</p>
+</div></footer></body></html>

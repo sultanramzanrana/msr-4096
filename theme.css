@@ -310,3 +310,29 @@ body{background:#F7F3E8}
   .site-nav a[href="signin.html"]{padding:0 14px}
   .cta-band{padding:22px 18px}
 }
+
+/* Customer dashboard 2026-12-26: box cards, spaced label/value, phone-first */
+.dash-main{max-width:860px;margin:0 auto;padding:24px 20px 10px;display:grid;gap:14px}
+.dash-main .auth-box{margin:0}
+.dash-head h1{margin:.1em 0 .25em}
+.dash-main .welcome{font-size:1.05rem;color:var(--muted);margin:0}
+.dash-main .status:not(:empty){margin-top:12px;background:var(--box-soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.dash-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.dash-grid .field{background:var(--box-soft);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;padding:14px 16px;min-width:0}
+.dash-main .label{display:block;font-family:var(--mono);font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.dash-grid .label{margin:0 0 6px}
+.dash-main .value{display:block;font-size:1.05rem;font-weight:700;color:var(--ink);overflow-wrap:anywhere;line-height:1.45}
+.dash-grid.plans{grid-template-columns:repeat(3,1fr)}
+.dash-main .plan h3{margin:0 0 6px}
+.dash-main .plan .amount{font-family:var(--mono);font-weight:700;color:var(--orange);font-size:1.25rem;margin:0 0 8px}
+.dash-main .plan p{color:var(--muted);margin:0 0 14px}
+.dash-main .plan .btn{width:100%;text-align:center}
+.dash-main .secret{font-family:var(--mono);font-weight:700;overflow-wrap:anywhere;background:var(--box-soft);border:1px dashed var(--gold);border-radius:12px;padding:14px 16px;line-height:1.55}
+.dash-main .btn-row{margin:16px 0 0}
+.dash-main .btn-row .btn{flex:1 1 200px}
+.dash-main .dash-signout{width:100%}
+@media (max-width:640px){
+  .dash-main{padding:18px 14px 8px}
+  .dash-grid,.dash-grid.plans{grid-template-columns:1fr}
+  .dash-main .btn-row .btn{flex:1 1 100%}
+}
