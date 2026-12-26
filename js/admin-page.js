@@ -4,22 +4,45 @@ const b64d=(t)=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")+"==="
 const b64e=(b)=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"request failed");return d;}
 async function sha(text){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));return [...new Uint8Array(d)].map((b)=>b.toString(16).padStart(2,"0")).join("");}
-document.querySelectorAll("button[data-action]").forEach((btn)=>{
+const buttons=[...document.querySelectorAll("button[data-action]")];
+let running=false;
+function setBusy(busy){running=busy;buttons.forEach((b)=>{b.disabled=busy;});}
+function plainError(e){
+  const name=e&&e.name||"", msg=String(e&&e.message||e||"");
+  if(name==="NotAllowedError")return "Fingerprint was cancelled or timed out. Tap the button once and touch your fingerprint.";
+  if(name==="NotSupportedError"||name==="SecurityError"||/not supported|not available/i.test(msg))
+    return "Fingerprint login does not work inside this app browser. Open msr4096.com/admin in Chrome on this phone, then tap once.";
+  if(/fingerprint verification failed/i.test(msg))
+    return "Fingerprint did not verify. Tap the button once, wait for the fingerprint prompt, and touch it. If it keeps failing, open this page in Chrome.";
+  if(/rate/i.test(msg))return "Too many tries. Wait a few minutes, then tap once.";
+  return msg||"Something failed. Tap the button once and try again.";
+}
+if(!window.PublicKeyCredential||!navigator.credentials){
+  $("status").textContent="Fingerprint login does not work inside this app browser. Open msr4096.com/admin in Chrome on this phone.";
+}
+buttons.forEach((btn)=>{
   btn.onclick=async()=>{
+    if(running)return; // one tap only: a second tap used to kill the first prompt
+    setBusy(true);
     try{
-      const username=$("username").value.trim().toLowerCase();
+      const username=$("username").value.trim().toLowerCase().replace(/\s+/g,"");
       const action=btn.dataset.action, clearWords=btn.dataset.words;
       const target=action==="admin-enroll-owner"?"slot-1":action==="admin-manage"?$("product").value:"all";
+      if(!window.PublicKeyCredential||!navigator.credentials)
+        throw Object.assign(new Error("not supported"),{name:"NotSupportedError"});
       $("status").textContent="Clear words: "+clearWords+". Touch your fingerprint now.";
       const opts=await post("/api/fingerprint/auth/options",{username,action:"approve"});
       const assertion=await navigator.credentials.get({publicKey:{challenge:b64d(opts.challenge),rpId:opts.rpId,userVerification:"required",timeout:opts.timeout,allowCredentials:opts.allowCredentials.map((c)=>({type:c.type,id:b64d(c.id),transports:c.transports}))}});
+      if(!assertion)throw Object.assign(new Error("cancelled"),{name:"NotAllowedError"});
+      $("status").textContent="Fingerprint accepted. Finishing: "+clearWords;
       const gate=await post("/api/fingerprint/auth/verify",{username,action:"approve",credentialIdB64:b64e(assertion.rawId),authenticatorDataB64:b64e(assertion.response.authenticatorData),clientDataJSONB64:b64e(assertion.response.clientDataJSON),signatureB64:b64e(assertion.response.signature)});
       const digest=await sha("msr-4096|"+action+"|"+target+"|"+username);
       const approved=await post("/api/approval/app-approve",{app:"msr-4096",action,username,target,digest,gateToken:gate.gateToken});
       const result=await post("/api96/admin/action",{username,action,target,clearWords,approvalToken:approved.approval_token});
       render(result);
       $("status").textContent="Done: "+clearWords;
-    }catch(e){$("status").textContent="Error: "+e.message;}
+    }catch(e){$("status").textContent=plainError(e);}
+    finally{setBusy(false);}
   };
 });
 
