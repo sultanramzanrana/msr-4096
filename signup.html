@@ -7,33 +7,37 @@
 <meta name="description" content="Sign up free for MSR 4096. Add device and your fingerprint, then save your one-time code and recovery phrase shown once at signup.">
 <meta name="robots" content="noindex,nofollow">
 
-<script src="js/signup-1.js"></script><link rel="canonical" href="https://msr4096.com/signup.html"><meta property="og:title" content="MSR 4096 - 96 Security Ecosystem"><meta property="og:type" content="website"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 fill=%27black%27/%3E%3Ctext x=%2750%27 y=%2765%27 font-size=%2750%27 fill=%27orange%27 text-anchor=%27middle%27%3E96%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="theme.css?v=12"></head><script src="js/signup-2.js"></script><body><a class="skip-link" href="#main">Skip to content</a><header class="navbar"><div class="container"><a class="brand-name" href="index.html">MSR <span>4096</span></a><nav aria-label="Main"><a href="index.html">Home</a><a href="index.html#ecosystem">Ecosystem</a><a href="blog/index.html">Blogs</a><a href="signin.html">Login</a><a class="cta" href="signup.html">Sign up free</a></nav></div></header>
-<main id="main">
-  <h1>Sign Up Free — MSR 4096</h1>
-  <p>Add your device and fingerprint first. NFC card is optional. After signup, save your <strong>one-time code</strong> and your <strong>recovery phrase</strong>. The code signs you in one time only. After that, sign in and sign out with this device and your fingerprint.</p>
-
-  <h2><span class="step">Step 1.</span> Your details</h2>
+<script src="js/signup-1.js"></script><link rel="canonical" href="https://msr4096.com/signup.html"><meta property="og:title" content="MSR 4096 - 96 Security Ecosystem"><meta property="og:type" content="website"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 fill=%230A1F44/%3E%3Ctext x=%2750%27 y=%2765%27 font-size=%2750%27 fill=%23C9A227 text-anchor=%27middle%27%3E96%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="theme.css"></head><script src="js/signup-2.js"></script><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-inner">
+<a class="brand" href="index.html"><span class="stamp-mini" aria-hidden="true">96</span>
+<span class="brand-name">MSR 4096<span class="brand-sub">One login. Your data stays yours.</span></span></a>
+<nav class="site-nav" aria-label="Main"><a href="index.html">Home</a><a href="how-it-works.html">How it works</a><a href="api.html">96 Service</a><a href="projects.html">Projects</a><a href="support.html">Support</a><a href="signin.html">Sign in</a></nav></div></header>
+<main id="main" class="auth-main">
+<section class="auth-box"><h1>Sign Up Free — MSR 4096</h1>
+  <p>Add your device and fingerprint first. NFC card is optional. After signup, save your <strong>one-time code</strong> and your <strong>recovery phrase</strong>. The code signs you in one time only. After that, sign in and sign out with this device and your fingerprint.</p></section>
+<section class="auth-box"><h2><span class="step">Step 1.</span> Your details</h2>
   <label for="name">Name</label>
   <input id="name" autocomplete="name" placeholder="Your full name">
   <label for="email">Email</label>
-  <input id="email" type="email" autocomplete="email" placeholder="you@example.com"><label for="phone">Phone number</label><input id="phone" type="tel" autocomplete="tel" placeholder="+971 50 000 0000"><label for="username">Username</label><input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Choose a username"><div id="usernameStatus" aria-live="polite"></div><label for="referral">Referral code (optional)</label><input id="referral" type="text" autocapitalize="characters" spellcheck="false" placeholder="MSR96-XXXXXX"><p class="small">Personal use is free. If a friend sent you, their referral code gives them credit.</p>
-
-  <h2><span class="step">Step 2.</span> Add device, NFC card, and fingerprint</h2>
+  <input id="email" type="email" autocomplete="email" placeholder="you@example.com"><label for="phone">Phone number</label><input id="phone" type="tel" autocomplete="tel" placeholder="+971 50 000 0000"><label for="username">Username</label><input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Choose a username"><div id="usernameStatus" aria-live="polite"></div><label for="referral">Referral code (optional)</label><input id="referral" type="text" autocapitalize="characters" spellcheck="false" placeholder="MSR96-XXXXXX"><p class="small">Personal use is free. If a friend sent you, their referral code gives them credit.</p></section>
+<section class="auth-box"><h2><span class="step">Step 2.</span> Add device, NFC card, and fingerprint</h2>
   <!-- step 2: buttons only -->
   <div class="methods">
     <button id="addDevice" class="secondary" type="button">Add device</button><button id="addNfc" class="secondary" type="button">Add NFC card (optional)</button>
     <button id="addFingerprint" class="secondary" type="button">Add fingerprint</button>
   </div>
-  <div id="status" aria-live="polite"></div>
-
-  <h2><span class="step">Step 3.</span> Create free account</h2>
+  <div id="status" aria-live="polite"></div></section>
+<section class="auth-box"><h2><span class="step">Step 3.</span> Create free account</h2>
   <button id="go" type="button" disabled>Add device and fingerprint first</button>
   <div id="out" aria-live="polite"></div>
 
   <p>Already have an account? <a href="signin.html">Sign in</a></p>
-  <p></p>
+  <p></p></section>
 </main>
 
 
-<script src="support-chat.js?v=97" defer></script><script src="js/signup-6.js"></script><script src="js/secure-auth.js?v=20261219f"></script><footer class="site-footer"><div class="footer-grid"><div><h3>MSR <span>4096</span></h3><p>96 Security Ecosystem: MSR 4096 master core, 96 Digital Vault and 96 Distribution. Fingerprint-verified security with honest limits.</p></div><div><h3>Product</h3><a href="index.html">Home</a><a href="signup.html">Sign up</a><a href="signin.html">Sign in</a><a href="security-tests.html">Security tests</a><a href="approve.html">Approve with fingerprint</a><a href="fingerprint.html">Add fingerprint</a></div><div><h3>Learn</h3><a href="blog/index.html">Blogs</a><a href="blog/96-security-ecosystem.html">96 Security Ecosystem</a><a href="blog/96-distribution-distributed-authentication-vault.html">96 Distribution</a></div><div><h3>Company</h3><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund.html">Refund</a><a href="mailto:sultanramzanrana@muse.ai">Support</a></div></div><p class="footer-bottom">© 2026 MSR 4096 · Sultan Ramzan. All rights reserved.</p></footer></body>
+<script src="support-chat.js?v=97" defer></script><script src="js/signup-6.js"></script><script src="js/secure-auth.js?v=20261219f"></script><footer class="site-footer"><div class="wrap">
+<p class="foot-brand">MSR 4096</p>
+<nav aria-label="Footer"><a href="index.html">Home</a><a href="how-it-works.html">How it works</a><a href="api.html">96 Service</a><a href="projects.html">Projects</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a><a href="signin.html">Sign in</a></nav>
+<p class="foot-note">No system is perfect. We say clearly what is live and what is still in development.</p>
+</div></footer></body>
 </html>
