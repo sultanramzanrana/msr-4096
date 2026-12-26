@@ -111,14 +111,14 @@ a.card:hover{border-color:var(--green);box-shadow:0 8px 24px rgba(31,95,74,.12)}
   font-weight:700;font-family:var(--serif);font-size:1.05rem}
 .faq details p{color:var(--muted);padding:0 4px 18px;margin:0;max-width:46em}
 
-/* Footer — identical on every page */
-.site-footer{background:var(--green-deep);color:#EAF2EE;padding:44px 0 36px}
-.foot-brand{font-family:var(--serif);font-size:1.4rem;font-weight:700;margin:0 0 16px}
-.site-footer nav{display:flex;flex-wrap:wrap;gap:4px 6px;margin-bottom:20px}
-.site-footer nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 12px;
-  color:#EAF2EE;text-decoration:none;font-weight:600;border-radius:8px}
+/* Footer — compact, identical on every page */
+.site-footer{background:var(--green-deep);color:#EAF2EE;padding:16px 0 14px;font-size:.9rem}
+.foot-brand{font-family:var(--serif);font-size:1rem;font-weight:700;margin:0 0 6px}
+.site-footer nav{display:flex;flex-wrap:wrap;gap:2px 4px;margin-bottom:8px}
+.site-footer nav a{display:inline-flex;align-items:center;min-height:36px;padding:0 8px;
+  color:#EAF2EE;text-decoration:none;font-weight:600;border-radius:6px}
 .site-footer nav a:hover{background:rgba(255,255,255,.12)}
-.foot-note{color:#B9CFC4;font-size:.92rem;margin:0}
+.foot-note{color:#B9CFC4;font-size:.82rem;margin:0}
 
 /* Phone-first, wider screens get columns */
 @media (min-width:700px){
