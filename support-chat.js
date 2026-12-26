@@ -49,21 +49,21 @@
   }
   var wrap = document.createElement("div");
   wrap.className = "msr-support";
-  wrap.innerHTML =
-    '<section class="msr-support-panel" hidden aria-label="MSR 4096 support chat">' +
-    '<div class="msr-support-head"><h2>MSR 4096 Support</h2><button class="msr-support-close" type="button" aria-label="Close support chat">&times;</button></div>' +
-    '<div class="msr-support-msgs" aria-live="polite"></div>' +
-    '<div class="msr-support-quick">' +
-    '<button type="button" data-topic="pricing">Pricing</button>' +
-    '<button type="button" data-topic="signup">Sign up</button>' +
-    '<button type="button" data-topic="login">Login</button>' +
-    '<button type="button" data-topic="recovery">Recovery</button>' +
-    '<button type="button" data-topic="contact">Contact email</button>' +
-    '</div>' +
-    '<form class="msr-support-form"><input type="text" aria-label="Ask support a question" placeholder="Ask about pricing, signup, login..." autocomplete="off"><button type="submit">Send</button></form>' +
-    '<p class="msr-support-note">Instant answers on this page. For more help, email <a href="mailto:' + email + '">' + email + '</a>.</p>' +
-    '</section>' +
-    '<button class="msr-support-btn" type="button" aria-expanded="false">💬 Support</button>';
+  function mk(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  var panelEl = mk("section", "msr-support-panel"); panelEl.hidden = true; panelEl.setAttribute("aria-label", "MSR 4096 support chat");
+  var headEl = mk("div", "msr-support-head"); headEl.appendChild(mk("h2", null, "MSR 4096 Support"));
+  var closeBtn = mk("button", "msr-support-close", "\u00d7"); closeBtn.type = "button"; closeBtn.setAttribute("aria-label", "Close support chat"); headEl.appendChild(closeBtn);
+  var msgsEl = mk("div", "msr-support-msgs"); msgsEl.setAttribute("aria-live", "polite");
+  var quickEl = mk("div", "msr-support-quick");
+  [["pricing", "Pricing"], ["signup", "Sign up"], ["login", "Login"], ["recovery", "Recovery"], ["contact", "Contact email"]].forEach(function (q) { var b = mk("button", null, q[1]); b.type = "button"; b.setAttribute("data-topic", q[0]); quickEl.appendChild(b); });
+  var formEl = mk("form", "msr-support-form");
+  var inputEl = mk("input"); inputEl.type = "text"; inputEl.setAttribute("aria-label", "Ask support a question"); inputEl.placeholder = "Ask about pricing, signup, login..."; inputEl.autocomplete = "off";
+  var sendBtn = mk("button", null, "Send"); sendBtn.type = "submit"; formEl.appendChild(inputEl); formEl.appendChild(sendBtn);
+  var noteEl = mk("p", "msr-support-note"); noteEl.appendChild(document.createTextNode("Instant answers on this page. For more help, email "));
+  var mailLink = mk("a", null, email); mailLink.href = "mailto:" + email; noteEl.appendChild(mailLink); noteEl.appendChild(document.createTextNode("."));
+  panelEl.appendChild(headEl); panelEl.appendChild(msgsEl); panelEl.appendChild(quickEl); panelEl.appendChild(formEl); panelEl.appendChild(noteEl);
+  var toggleBtn = mk("button", "msr-support-btn", "\uD83D\uDCAC Support"); toggleBtn.type = "button"; toggleBtn.setAttribute("aria-expanded", "false");
+  wrap.appendChild(panelEl); wrap.appendChild(toggleBtn);
   document.body.appendChild(wrap);
   var panel = wrap.querySelector(".msr-support-panel");
   var toggle = wrap.querySelector(".msr-support-btn");

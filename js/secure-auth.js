@@ -33,7 +33,7 @@
   }
   async function api(path, body) {
     var r;
-    try { r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    try { r = await fetch(API + path, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
     catch (e) { throw new Error('network error reaching ' + path + ' (' + errText(e) + ')'); }
     var d = null, txt = '';
     try { txt = await r.text(); d = txt ? JSON.parse(txt) : null; } catch (e) {}
@@ -41,7 +41,8 @@
     if (!d) throw new Error('server returned empty/non-JSON response from ' + path);
     return d;
   }
-  function saveSession(d) { try { var t = d.session_token || d.sessionToken; if (t) { sessionStorage.setItem('msr4096_session', t); sessionStorage.setItem('msr_token', t); localStorage.setItem('msr4096_token', t); localStorage.setItem('msr_token', t); } if (d.username) sessionStorage.setItem('msr4096_username', d.username); localStorage.setItem('msr4096_user', JSON.stringify({ username: d.username || val('username'), email: d.email || val('email'), name: d.name || val('name'), phone: d.phone || val('phone'), tier: d.tier || 'Personal' })); } catch (e) {} }
+  var memoryToken = ''; // memory-only; the durable session is the server-set HttpOnly cookie
+  function saveSession(d) { try { memoryToken = d.session_token || d.sessionToken || ''; ['msr4096_session','msr_token','msr4096_token','msr4096_profile'].forEach(function (k) { sessionStorage.removeItem(k); localStorage.removeItem(k); }); var u = d.username || val('username'); if (u) localStorage.setItem('msr4096_username', u); localStorage.removeItem('msr4096_user'); } catch (e) {} }
   function credJSON(c) {
     var r = c.response, o = { id: c.id, rawId: b64u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment || null, response: { clientDataJSON: b64u(r.clientDataJSON) } };
     if (r.attestationObject) o.response.attestationObject = b64u(r.attestationObject);

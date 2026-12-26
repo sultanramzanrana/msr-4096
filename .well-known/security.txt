@@ -1,0 +1,4 @@
+Contact: mailto:ceo@msr4096.com
+Expires: 2027-12-26T00:00:00.000Z
+Preferred-Languages: en, ur
+Canonical: https://msr4096.com/.well-known/security.txt
