@@ -93,6 +93,18 @@ if(oneBtn)oneBtn.onclick=async()=>{
 
 function esc(t){return String(t).replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function render(r){
+  if(Array.isArray(r.custodianSlots)){
+    const s3=r.custodianSlots.find((c)=>c.slot===3)||{};
+    const test=s3.test===true;
+    $("custodianCard").innerHTML='<div class="admin-cell"><b>Custodian slots</b>'+
+      '<span>1 Sultan \u00b7 2 Distribution \u00b7 3 '+(test?'Sultan <b>TEST</b>':'empty')+'</span>'+
+      (test?'<span>Test only. Does not count for real recovery. Reversible.</span>'+
+        '<button type="button" data-action="admin-remove-test-slot3" data-target="slot-3" data-label="Remove TEST custodian slot 3" data-words="Remove TEST custodian slot 3">Remove TEST slot 3</button>'
+        :'<span>Slot 3 empty. Test ke liye Sultan ko TEST custodian bana sakte hain.</span>'+
+        '<button type="button" data-action="admin-enroll-test-slot3" data-target="slot-3" data-label="Enroll Sultan as TEST custodian slot 3" data-words="Enroll Sultan as TEST custodian slot 3 (test only, reversible)">Enroll me as TEST slot 3 \u2014 fingerprint</button>')+
+      '</div>';
+    $("custodianCard").querySelectorAll("button[data-action]").forEach(attachAction);
+  }
   if(!Array.isArray(r.productList))return;
   const live=r.productList.filter((p)=>p.status==="LIVE").length;
   const on=r.productList.filter((p)=>p.service!=="off").length;
